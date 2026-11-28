@@ -232,6 +232,13 @@ def chargen(force=False, out=None, check=True):
     uexe = os.path.join(data, 'U.EXE')
     if not os.path.exists(uexe):
         sys.exit('rp: no U.EXE in the game directory %s' % data)
+    # the character is fixed ([_chargen] objlist_sha1): a stage OBJLIST with that sha1 is it,
+    # whatever DOSBox-X made it. CI takes it from the assets bundle (tools/ci-assets.sh) and has
+    # no DOSBox-X, which the cache key below reads, so this comes first
+    stage = out or os.path.join(os.path.dirname(os.path.abspath(R.work)), 'stage')
+    objlist = os.path.join(stage, 'SAVEGAME', 'OBJLIST')
+    if not force and check and os.path.exists(objlist) and s.get('objlist_sha1') and sha1(objlist) == s['objlist_sha1']:
+        return stage
     conf = open(R.dosbox_conf, encoding='latin-1').read() if R.dosbox_conf else '[cpu]\n'
     h = hashlib.sha1()
     for part in (com, open(uexe, 'rb').read(), open(os.path.join(data, 'SAVEGAME', 'OBJLIST'), 'rb').read(),

@@ -288,6 +288,34 @@ mouse button change and at its end; its replay with `--out` writes the same dump
   `git push --no-verify` skips it. `U6_PREPUSH_SESSIONS` and `U6_PREPUSH_VARIANT` choose
   others.
 
+### CI
+
+`.github/workflows/accuracy.yml` checks the port against DOS on GitHub's runners, in two jobs:
+- **build:** the port on Ubuntu (gcc, clang) and macOS (clang, Apple Silicon). It needs no data,
+  so forks' pull requests run it too.
+- **verify:** every session against its golden (`rp.py verify all`) on Linux gcc, Linux clang
+  and macOS. It runs on pushes to `portable`, by hand, and for pull requests from this
+  repository's own branches.
+
+The game is never in this repository. `verify` takes it from an encrypted bundle, as Exhume
+does (exhume/docs/ci-bundle.md):
+- **The bundle:** `sh tools/makebundle.sh` writes `~/u6-ci-assets.tar.gz.age`. It holds your
+  copy of the game, the original toolchain and the character every session starts from, with
+  SHA256SUMS, encrypted with age to the CI's public key (in the script). Commit that one file
+  to the private repository `KarlClinckspoor/u6port_testing`, whose Actions are turned off.
+- **The two secrets of this repository:**
+  - `U6_ASSETS_DEPLOY_KEY`, a read-only deploy key of the storage repository;
+  - `U6_ASSETS_AGE_KEY`, the age secret key. Without it the bundle is noise.
+- **On the runner:** `tools/ci-fetch.sh` clones the storage repository with the deploy key,
+  trusting only the SSH host keys GitHub publishes, and deletes the key. Then
+  `tools/ci-assets.sh` decrypts with the age key on age's standard input, checks every file
+  against SHA256SUMS, and puts them where the tools expect them.
+- **The character:** `rp.py chargen` accepts it by its SHA-1, so the runners need no DOSBox-X.
+- **Not yet in CI:** the gate (it needs DOSBox-X on the runner) and the Windows builds.
+
+To make the bundle again after a change to the game files or the toolchain, run
+`sh tools/makebundle.sh` and commit the new file in place of the old one.
+
 ### Sanitizers
 
 A replay that matches DOS cannot show an out-of-bounds read that returns what DOS's memory

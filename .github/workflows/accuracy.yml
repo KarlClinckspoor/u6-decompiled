@@ -1,0 +1,77 @@
+# The port against DOS: every session replayed in the port and compared with its DOS golden
+# (tests/replay/golden/, `rp.py verify`), on Linux (gcc, clang) and macOS (clang, Apple
+# Silicon). No DOS runs here: the goldens were made from DOS (`rp.py golden`).
+#
+# It needs your copy of the game, which is never in this repository: an age-encrypted bundle
+# (tools/makebundle.sh: the game, the original toolchain, the character) in the private
+# repository KarlClinckspoor/u6port_testing, fetched with a read-only deploy key and decrypted
+# with the age key, two secrets of this repository (U6_ASSETS_DEPLOY_KEY, U6_ASSETS_AGE_KEY;
+# docs/port/PORT.md, "CI"; exhume/docs/ci-bundle.md). A pull request from a fork gets no
+# secrets: it runs `build` only.
+name: accuracy
+
+on:
+  push:
+    branches: [portable]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # no data: the port builds everywhere, forks' pull requests included
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, cc: gcc}
+          - {os: ubuntu-24.04, cc: clang}
+          - {os: macos-14, cc: clang}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang libsdl2-dev
+      - if: runner.os == 'macOS'
+        run: brew install sdl2 ninja
+      - run: cmake -S port -B build -G Ninja -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build
+
+  verify:
+    # the secrets exist for pushes, runs by hand and pull requests from this repository's branches
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, variant: linux-gcc}
+          - {os: ubuntu-24.04, variant: linux-clang}
+          - {os: macos-14, variant: linux-clang}     # rp.py's "linux" variants are its native builds
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, submodules: true}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake clang libsdl2-dev age
+      - if: runner.os == 'macOS'
+        run: brew install sdl2 age
+      - name: The private assets (the game, the toolchain, the character)
+        env:
+          U6_ASSETS_DEPLOY_KEY: ${{ secrets.U6_ASSETS_DEPLOY_KEY }}
+          U6_ASSETS_AGE_KEY: ${{ secrets.U6_ASSETS_AGE_KEY }}
+        run: sh tools/ci-fetch.sh
+      - name: Every session against its golden
+        run: python tools/rp.py verify all --variant ${{ matrix.variant }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-${{ matrix.os }}-${{ matrix.variant }}
+          path: |
+            build/dos/replay/verify/*/*/port.log
+          if-no-files-found: ignore
