@@ -46,6 +46,47 @@ What the replay DOS build's runs read (docs/replay.md):
 Nothing from the game is in this folder: the saved game is made from your copy of the game by
 the real U.EXE at every run (or taken from the cache).
 
+## Goldens (golden/)
+
+`golden/NAME/golden.json` is session NAME's reference from DOS, so the port can be checked
+without running DOS at all:
+
+    python tools/rp.py golden [NAME ... | all] [--check]     # make DOS's references: needs DOSBox-X
+    python tools/rp.py verify [NAME ... | all] [--all]       # the port against them: no DOS
+    make golden / make verify                                # the same, SESSIONS=, VARIANTS=
+
+- **Making one:** `rp.py golden` replays the recording in DOS twice from the session's stage,
+  requires the two runs identical (dumps and saved games), then `tools/u6golden.py` writes the
+  golden. `--check` compares new DOS runs with the committed golden instead, writing nothing.
+- **What it holds:** digests, no game data and no dump, as Exhume's (exhume/tools/golden.py):
+  - a BLAKE2b-64 digest of each dump section at each checkpoint, taken as replay.py compares
+    DOS with the port (the masks, the string junk, far segments replaced by the block they
+    name);
+  - the SHA-256 of the recording, of the replay DOS build (a golden made by another build is
+    flagged), of every file of the session's stage, and of every file of DOS's SAVEGAME, with
+    the names of those the session changed.
+- **Stale:** a golden fails, and must be made again, when any of these has changed:
+  - its recording;
+  - its stage (the setup, the character, u6save.py);
+  - `golden/segslots.json`.
+- **Kept DOS runs:** `rp.py golden` keeps each session's first DOS run
+  (build/dos/replay/golden-work/NAME/dos1, about 4 GB in all with the long run's 1.1 GB).
+  `rp.py golden --redigest` writes the goldens again from those runs without DOS, for example
+  after segslots.json changes. A session with no kept run, or whose recording has changed, is
+  replayed as usual.
+- **The far segments:** `golden/segslots.json` lists the words of the dump sections that hold a
+  far segment: 1,867, most of them the graphics driver's tables of far pointers.
+  replay.py's compare finds them by comparing DOS's dump with the port's; a golden has one side
+  only, so they are listed. `tools/segslots.py` gathers them from DOS and port runs of every
+  session (`rp.py port-check` folders, or DOSRUN+PORTRUN pairs). The long run added 84 that no
+  shorter session reaches: a new session that goes somewhere new may need its runs added, which
+  shows as a session whose GDRV differs in every build alike. Two adjustments in u6golden.py's
+  digest:
+  - a pointer to far block 0 counts as 0, because that block's segment is 0 in the port;
+  - a checkpoint before the game's far blocks exist (no SEGS) takes the run's first SEGS, as
+    replay.py's compare does.
+  The goldens are made with the list as it is, so a change to it means making them again.
+
 ## The character: U.EXE, scripted
 
 `tools/rp.py chargen` (and every `record`, `replay` and `check` before it runs) copies your game

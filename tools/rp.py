@@ -34,6 +34,12 @@
                                                       record (or take REC), replay it twice, compare the
                                                       recording with the first replay and the two replays,
                                                       write the screens of the second replay's dumps
+    python3 tools/rp.py golden [NAME ... | all] [--check | --redigest]
+                                                      each session's golden reference (tests/replay/golden/
+                                                      NAME/golden.json: digests, no data): two DOS runs from
+                                                      its stage, required identical (tools/u6golden.py)
+    python3 tools/rp.py verify [NAME ... | all] [--variant V ... | --all]
+                                                      each session in the port against its golden: no DOS
 
 Everything but record goes to exhume/tools/replay.py with --config exhume.toml (its [replay]
 section: the masks, the segments, the stop key, the build command, the DOSBox-X configuration).
@@ -571,7 +577,7 @@ def port_replay(rec, out, exe=None, timeout=1800, variant='linux-gcc', stage=Non
     if video:
         print('rp: video %s (%s)' % (video, '%d KB' % (os.path.getsize(video) // 1024) if os.path.exists(video) else 'NOT written'))
     if os.path.exists(os.path.join(home, 'STATE.OUT')):
-        shutil.copy(os.path.join(home, 'STATE.OUT'), os.path.join(out, 'STATE.OUT'))
+        shutil.move(os.path.join(home, 'STATE.OUT'), os.path.join(out, 'STATE.OUT'))   # moved: the long run's is 1.1 GB
     names = {n.upper(): n for n in os.listdir(home)}
     if 'SAVEGAME' in names:
         shutil.copytree(os.path.join(home, names['SAVEGAME']), os.path.join(out, 'SAVEGAME'))
@@ -851,6 +857,88 @@ def port_check(out, rec, variants=('linux-gcc',), stage=None, fixes=None, video=
     return 1 if any(r or b for r, b in res.values()) else 0
 
 
+def golden_sessions(names):
+    """the sessions NAMES ('all' or none: every tests/replay/NAME.rec)"""
+    recs = sorted(f[:-4] for f in os.listdir(os.path.join(ROOT, 'tests', 'replay')) if f.endswith('.rec'))
+    if not names or names == ['all']:
+        return recs
+    bad = [n for n in names if n not in recs]
+    if bad:
+        sys.exit('rp: no recording tests/replay/%s.rec' % bad[0])
+    return names
+
+
+def u6golden(*args):
+    """tools/u6golden.py ARGS (a process of its own: Exhume's golden.py reads exhume.toml on import)"""
+    return subprocess.run([sys.executable, os.path.join(HERE, 'u6golden.py')] + [str(a) for a in args], cwd=ROOT).returncode
+
+
+def golden(names, check=False, redigest=False):
+    """Each session's golden reference (tests/replay/golden/NAME/golden.json, tools/u6golden.py):
+    its recording replayed in DOS twice from its stage, the two runs required identical (dumps and
+    saves), then the digests written. CHECK writes nothing: the new DOS runs are compared with the
+    committed golden instead. The long run takes about 30 minutes a run.
+    The first run is kept (build/dos/replay/golden-work/NAME/dos1, with its recording's sha1), so
+    REDIGEST writes the goldens again from it without DOS, after a change to what the digests
+    see (golden/segslots.json); a session with no kept run, or whose recording has changed since,
+    is replayed as usual."""
+    os.environ.setdefault('EXHUME_DOS_TIMEOUT', '3600')     # the long run's DOS runs
+    work = os.path.join(rc().work, 'golden-work')
+    res = {}
+    for name in golden_sessions(names):
+        rec = os.path.join(ROOT, 'tests', 'replay', name + '.rec')
+        stage = session_stage(name)
+        d1, d2 = os.path.join(work, name, 'dos1'), os.path.join(work, name, 'dos2')
+        mark = os.path.join(work, name, 'dos1.rec.sha1')
+        print('\n== %s' % name)
+        if redigest and not check and os.path.exists(os.path.join(d1, 'STATE.OUT')) and os.path.exists(mark) \
+                and open(mark).read().strip() == sha1(rec):
+            res[name] = 'ok' if u6golden('write', name, d1, stage) == 0 else 'not written'
+            continue
+        if replay(rec, d1, stage) or replay(rec, d2, stage):
+            res[name] = 'a DOS run failed'
+            continue
+        if exhume('compare', d1, d2, '--same-build') or exhume('saves', d1, d2):
+            res[name] = 'the two DOS runs differ'
+            continue
+        r = u6golden('verify', name, d1, stage, 'dos') if check else u6golden('write', name, d1, stage)
+        res[name] = 'ok' if r == 0 else 'differs from the committed golden' if check else 'not written'
+        shutil.rmtree(d2, ignore_errors=True)            # the dumps are large: the first run is kept
+        if r == 0 and not check:
+            open(mark, 'w').write(sha1(rec) + '\n')
+    print('\n== golden%s' % (' --check' if check else ''))
+    for n, v in res.items():
+        print('  %-11s %s' % (n, v))
+    return 0 if all(v == 'ok' for v in res.values()) else 1
+
+
+def verify(names, variants, timeout=3600):
+    """Each session replayed in the port's builds VARIANTS and compared with its golden (tools/
+    u6golden.py verify): every checkpoint's digests and the saved games. No DOS needed."""
+    work = os.path.join(rc().work, 'verify')
+    res = {}
+    for v in variants:
+        exe = port_build(v)
+        for name in golden_sessions(names):
+            rec = os.path.join(ROOT, 'tests', 'replay', name + '.rec')
+            stage = session_stage(name)
+            out = os.path.join(work, v, name)
+            if port_replay(rec, out, exe, timeout=timeout, variant=v, stage=stage):
+                res[(v, name)] = 'the port failed (%s)' % os.path.join(out, 'port.log')
+                continue
+            r = u6golden('verify', name, out, stage)
+            res[(v, name)] = {0: 'ok', 1: 'DIFFERS', 2: 'no golden, or stale'}.get(r, 'error')
+            # the dumps are large (the long run's 1.1 GB): the port's own in its home always goes,
+            # the copy in OUT unless the run differs
+            for f in [os.path.join(out, 'home', 'STATE.OUT')] + ([os.path.join(out, 'STATE.OUT')] if r == 0 else []):
+                if os.path.exists(f):
+                    os.remove(f)
+    print('\n== verify')
+    for (v, n), r in res.items():
+        print('  %-12s %-11s %s' % (v, n, r))
+    return 0 if all(r == 'ok' for r in res.values()) else 1
+
+
 def keys_of(a):
     """keys, wait, pace, feed: from --keys and the switches, or a session of sessions.toml (its
     feed, when it has one, says the keys are KEYFEED.COM's, that many polls apart)"""
@@ -901,6 +989,14 @@ def main():
     p.add_argument('--dos', help="an existing DOS replay of REC to compare with (e.g. a `check`'s rep1), "
                    'instead of replaying again')
     p.add_argument('--timeout', type=float, default=1800, help='seconds for each run (DOS and port)')
+    p = sub.add_parser('golden', help='each session\'s golden reference from two DOS runs (tools/u6golden.py)')
+    p.add_argument('names', nargs='*', help='sessions (tests/replay/NAME.rec), or all (the default)')
+    p.add_argument('--check', action='store_true', help='compare new DOS runs with the committed goldens; write nothing')
+    p.add_argument('--redigest', action='store_true', help='write the goldens again from the kept DOS runs (no DOS), '
+                   'after golden/segslots.json changed')
+    p = sub.add_parser('verify', help='each session in the port, against its golden (no DOS)')
+    p.add_argument('names', nargs='*', help='sessions, or all (the default)')
+    variant_args(p, True)
     p = sub.add_parser('stage'); p.add_argument('session')
     p = sub.add_parser('port-record'); p.add_argument('out'); p.add_argument('session'); variant_args(p, False)
     p.add_argument('--fixes', help="the port's fixes (port/sys/fixes.h): all, or names")
@@ -941,6 +1037,10 @@ def main():
     if a.cmd == 'port-record':
         return port_record(a.out, a.session, a.variant or 'linux-gcc', a.fixes, a.enhance)
     variants = PORT_VARIANTS if getattr(a, 'all', False) else (getattr(a, 'variant', None) or ['linux-gcc'])
+    if a.cmd == 'golden':
+        return golden(a.names, a.check, a.redigest)
+    if a.cmd == 'verify':
+        return verify(a.names, variants)
     if a.cmd == 'port-build':
         for v in variants:
             print('rp: %s: %s' % (v, port_build(v)))

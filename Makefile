@@ -7,6 +7,9 @@
 #   make test    check + port + the port tests that run headless
 #   make replay  the replay DOS build of GAME.EXE (tools/rp.py build; docs/replay.md)
 #   make replay-check  record the smoke session in DOSBox-X, replay it twice, compare
+#   make golden  each session's golden reference from two DOS runs (tools/rp.py golden;
+#                tests/replay/golden/: digests only); GOLDEN_CHECK=1 compares instead of writing
+#   make verify  each session in the port against its golden, no DOS (tools/rp.py verify)
 #   make help
 #
 # Needs for `check`: python3, the originals in gamedata/, the toolchain in tools/turboc20 and
@@ -25,7 +28,12 @@ QUICKFLAG = $(if $(QUICK),--quick,)
 
 export U6_GAMEDATA ?= $(CURDIR)/gamedata
 
-.PHONY: help check port test replay replay-check
+.PHONY: help check port test replay replay-check golden verify
+
+# the sessions for golden and verify (default all: every tests/replay/NAME.rec) and the port
+# builds verify replays them in (rp.py's variants; on Windows also win-gcc win-clang, --all)
+SESSIONS ?= all
+VARIANTS ?= linux-gcc linux-clang
 
 help:
 	@echo "make check   rebuild GAME.EXE, U.EXE, END.EXE with the original tools; must be identical to the originals"
@@ -36,7 +44,9 @@ help:
 	@echo "make replay  the replay DOS build of GAME.EXE into $(DOSOUT)/replay/ (fails if DGROUP moved)"
 	@echo "make replay-check  record a session (SESSION=smoke) in DOSBox-X, replay it twice, compare"
 	@echo "             (into $(DOSOUT)/replay-check/; docs/replay.md; needs node)"
-	@echo "Not yet: verify, golden, fuzz (see the marked place in this Makefile)"
+	@echo "make golden  each session's golden from two DOS runs (SESSIONS=all; GOLDEN_CHECK=1: compare, write nothing)"
+	@echo "make verify  each session in the port builds (VARIANTS=$(VARIANTS)) against its golden; no DOS"
+	@echo "Not yet: fuzz (see the marked place in this Makefile)"
 
 check:
 	@$(GATE) check
@@ -57,7 +67,8 @@ test:
 	$(PYTHON) port/tests/ugfx_diff.py $(QUICKFLAG)
 	$(PYTHON) port/tests/uosi_diff.py $(QUICKFLAG)
 	$(PYTHON) port/tests/adlib_diff.py
-	@echo "make test: all passed (replays need a recording and a display: not run here)"
+	$(MAKE) verify
+	@echo "make test: all passed (the gate, the port, its tests, every session against its golden)"
 
 # the replay DOS build and a recorded session replayed twice (docs/replay.md)
 SESSION  ?= smoke
@@ -67,9 +78,13 @@ replay:
 replay-check:
 	$(PYTHON) tools/rp.py check $(DOSOUT)/replay-check --session $(SESSION)
 
+# goldens from DOS (needs DOSBox-X and node), and the port against them (needs neither)
+golden:
+	$(PYTHON) tools/rp.py golden $(SESSIONS) $(if $(GOLDEN_CHECK),--check,)
+
+verify:
+	$(PYTHON) tools/rp.py verify $(SESSIONS) $(foreach v,$(VARIANTS),--variant $(v))
+
 # ---- future targets (not implemented) -------------------------------------------------
-# golden   make each session's reference from DOS: replay it twice, require both identical,
-#          store per-checkpoint digests (PLAN-exact-port.md, Phase 3)
-# verify   replay every recorded session in the port and compare with its golden
 # fuzz     single routines fuzzed against the original bytes in Unicorn, vectors kept
 # ----------------------------------------------------------------------------------------
