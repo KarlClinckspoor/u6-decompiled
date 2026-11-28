@@ -1035,8 +1035,9 @@ The user's decision (section 19) carried out. `tools/u6save.py` edits a saved ga
      golden.json: digests only, 2.1 MB for all 51, the long run's 840 KB); `rp.py verify` checks the port against them
      with no DOS: all 51 sessions in all four builds, 204 of 204. The far segments' words are
      listed in golden/segslots.json (tools/segslots.py); tests/replay/README.md, "Goldens";
-   - ~~`make test`~~: done: the gate, the port build and its tests, then `make verify`. Still to
-     do: a pre-push hook;
+   - ~~`make test`~~: done: the gate, the port build and its tests, then `make verify`;
+   - ~~a pre-push hook~~: done: `tools/install-hooks.sh` installs `tools/prepush.sh` (the gate,
+     and smoke, cr016 and savereload against their goldens; about 2 minutes);
    - CI on Linux and Windows (and macOS) from an encrypted bundle.
    
    The port checks take about 1.5 minutes per session for all four builds. Run them one at a

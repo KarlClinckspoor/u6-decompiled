@@ -273,6 +273,21 @@ mouse button change and at its end; its replay with `--out` writes the same dump
   from its stage: its `port_keys` (the mouse) or its `keys`; without fixes the recording
   replays in DOS (`rp.py check OUT2 --session SESSION --rec OUT/rec/RECORD.OUT`).
 
+### Goldens, make test and the pre-push hook
+
+- `python tools/rp.py verify [NAME ...|all] [--all]` replays the sessions in the port and
+  compares them with their DOS goldens (tests/replay/golden/; tests/replay/README.md,
+  "Goldens"). No DOS is needed. `rp.py golden` makes the goldens from two DOS runs.
+- `make test` runs the gate, the port build and its tests, then every session against its golden.
+- `sh tools/install-hooks.sh` (once per clone) makes every `git push` run `tools/prepush.sh`
+  first, a few minutes:
+  - the gate;
+  - three short sessions (`smoke`, `cr016`, `savereload`) in this machine's build: win-gcc from
+    Git Bash, linux-gcc on Linux.
+
+  `git push --no-verify` skips it. `U6_PREPUSH_SESSIONS` and `U6_PREPUSH_VARIANT` choose
+  others.
+
 ### Sanitizers
 
 A replay that matches DOS cannot show an out-of-bounds read that returns what DOS's memory
