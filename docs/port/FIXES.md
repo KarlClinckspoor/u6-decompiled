@@ -153,14 +153,12 @@ lists them.
   - every session, the bug sessions included, is identical to DOS: every checkpoint and the
     saved games. With the nine critical fixes, in all four builds (Linux and Windows, gcc and
     clang).
-  - With the ten high fixes added (2026-11-28): all 45 sessions in both Windows builds; in both
-    Linux builds, 27 of them (the bug sessions among them) before the run was stopped for low
-    memory. The other 18 and the long run are still to run on Linux.
+  - With the ten high fixes added (2026-11-28): all 50 sessions in all four builds.
 - **On (`rp.py port-check --rec R --session S --fixes all`):** the port replays the DOS
   recording with every fix on.
-  - The 20 sessions that reach none of the faults are still identical to DOS, every checkpoint
-    and save: the fixes change nothing else (both Windows builds; with the nine critical fixes,
-    15 sessions in all four).
+  - The 25 sessions that reach none of the faults (the five Phase 3 sessions among them) are
+    still identical to DOS in all four builds, every checkpoint and save: the fixes change
+    nothing else.
   - Each bug session goes its own way exactly where its fault is:
 
 | Session | Off (as DOS) | On |

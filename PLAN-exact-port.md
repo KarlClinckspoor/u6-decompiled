@@ -1025,9 +1025,10 @@ The user's decision (section 19) carried out. `tools/u6save.py` edits a saved ga
 
    **Sanitizers (2026-11-28):** all 50 sessions replayed in an ASan+UBSan build
    (`tools/sanbuild.sh`, `U6_PORT_WSL`), still identical to DOS. ASan found nothing. UBSan found
-   31 sites: unaligned access from the DOS layout, flat 2-D indexing, CR-006's beam, and one new
-   harmless read (CR-147). docs/port/PORT.md, "Sanitizers". The long run is still to do under
-   them.
+   33 sites: unaligned access from the DOS layout, flat 2-D indexing, CR-006's beam, and one new
+   harmless read (CR-147). docs/port/PORT.md, "Sanitizers". The long run too: identical under
+   them, and with the high fixes in all four builds; with every fix on it is still identical
+   (it reaches none of the faults: each teleport moves the area, which rebuilds the cache).
 3. **Phase 3's test gate:**
    - goldens from DOS for every session, committed with the recordings;
    - `make test` (gate, port build, every session against its golden), a pre-push hook;
@@ -1046,9 +1047,8 @@ The user's decision (section 19) carried out. `tools/u6save.py` edits a saved ga
      moonstone-guard`, off by default, session `[moonstone]` (docs/port/FIXES.md);
    - ~~the high findings' fixes~~: done (2026-11-28): ten more `--fixes` names, CR-011..019 and
      CR-022, each shown at its fault (CODE_REVIEW.md 5.0b; sessions cr011b, cr013c, cr014h and
-     cr015b added). The settings screen's Fixes tab scrolls. Swept with all fixes off and on in
-     both Windows builds; on Linux, 27 of 45 sessions off before a stop for low memory: the rest
-     of the Linux sweep, and the long run, are still to do.
+     cr015b added). The settings screen's Fixes tab scrolls. Swept in all four builds: with the
+     fixes off every session is identical to DOS; with all on, the 25 that reach no fault are.
    - The medium findings: later (the user, 2026-11-28).
    - **Enhancements asked for (the user, 2026-11-27): done** as `grouped-finds`, `choose-get`
      and `look-tile` (docs/port/FIXES.md; sessions `headless` and `chestbag`). To test them,

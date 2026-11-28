@@ -126,7 +126,7 @@ The port fixes all of them at once with `u6 --fixes all`, `fixes=all` in `u6port
 settings screen's Fixes tab (F11); `u6
 --fixes list` names them. They are **off by default**: off, the port plays exactly as DOS, and
 the replay tests prove it. On, they change gameplay only where a fault would happen. With every
-fix on, the 20 test sessions that reach no fault are still identical to DOS. The changes are
+fix on, the 25 test sessions that reach no fault are still identical to DOS. The changes are
 port-only lines in the shared C, so GAME.EXE still builds byte-identical to the original.
 A session played with fixes is recorded with them and replays with them, but DOS cannot replay
 it. Details, one fix at a time: [docs/port/FIXES.md](docs/port/FIXES.md).
