@@ -4,13 +4,16 @@
 #include <stdint.h>
 
 #define BSS_SIZE 48128
-__attribute__((aligned(16))) uint8_t u6_bss[BSS_SIZE];
-
 #if defined(__APPLE__)
+/* Apple's linker leaves undefined a .set alias into a zero-fill block: the block is data */
+#define BSS_SECTION __attribute__((section("__DATA,__data")))
 #define SYM(n) "_" #n
 #else
+#define BSS_SECTION
 #define SYM(n) #n
 #endif
+__attribute__((aligned(16))) BSS_SECTION uint8_t u6_bss[BSS_SIZE];
+
 #define AT(n, off) __asm__(".globl " SYM(n) "\n.set " SYM(n) ", " SYM(u6_bss) " + " #off);
 
 AT(Mem_BP, 0) /* 8 bytes (DOS 4): char far *Mem_BP */

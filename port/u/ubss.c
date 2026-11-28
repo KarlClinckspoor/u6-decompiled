@@ -6,13 +6,19 @@
 #include <stdint.h>
 
 #define UBSS_SIZE 7712
-__attribute__((aligned(16))) uint8_t u_bss[UBSS_SIZE];
-
+#if defined(__APPLE__)
+/* Apple's linker leaves undefined a .set alias into a zero-fill block: the block is data */
+#define BSS_SECTION __attribute__((section("__DATA,__data")))
+#else
+#define BSS_SECTION
+#endif
 #if defined(__APPLE__) || (defined(_WIN32) && !defined(_WIN64))
 #define SYM(n) "_" #n
 #else
 #define SYM(n) #n
 #endif
+__attribute__((aligned(16))) BSS_SECTION uint8_t u_bss[UBSS_SIZE];
+
 #define AT(n, off) __asm__(".globl " SYM(n) "\n.set " SYM(n) ", " SYM(u_bss) " + " #off);
 
 AT(U_menuColors, 0) /* 32 bytes (DOS 32): int16 menuColors[][3] */
