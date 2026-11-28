@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-22.04   # glibc 2.35: runs on most current distributions
     steps:
       - uses: actions/checkout@v4
+        with: {submodules: true}   # exhume: portable.h
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang libsdl2-dev
       - run: cmake -S port -B build -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build
@@ -41,6 +42,7 @@ jobs:
       SDL2_VERSION: 2.30.9
     steps:
       - uses: actions/checkout@v4
+        with: {submodules: true}   # exhume: portable.h
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build mingw-w64 zip
       - run: |
           curl -sSL -o sdl2.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-devel-$SDL2_VERSION-mingw.tar.gz
