@@ -94,7 +94,7 @@
    "SAVEGAME/OBJLIST": "dbc02053aaa9fe8aff4a1e078ef24ea7c11f47953e0f9af3e6b1fc5efc559b21"
   }
  },
- "segslots_sha256": "55dc1b617934fbed62717fb40bbea5b6512068dca033552c80fe381c302e9137",
+ "segslots_sha256": "8d0f711a1258288806068879191c7d76903b03b94f86dfb689d625f96dedd7c9",
  "saves_changed": [
   "SAVEGAME/OBJBLKBC",
   "SAVEGAME/OBJBLKBD",

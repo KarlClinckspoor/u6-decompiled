@@ -28,7 +28,7 @@ jobs:
         include:
           - {os: ubuntu-24.04, cc: gcc}
           - {os: ubuntu-24.04, cc: clang}
-          - {os: macos-14, cc: clang}
+          - {os: macos-latest, cc: clang}           # Apple Silicon
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +49,7 @@ jobs:
         include:
           - {os: ubuntu-24.04, variant: linux-gcc}
           - {os: ubuntu-24.04, variant: linux-clang}
-          - {os: macos-14, variant: linux-clang}     # rp.py's "linux" variants are its native builds
+          - {os: macos-latest, variant: linux-clang}  # rp.py's "linux" variants are its native builds
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:

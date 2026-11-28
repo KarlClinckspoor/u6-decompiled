@@ -94,7 +94,7 @@
    "SAVEGAME/OBJLIST": "aa4097891b5d7e15e240103869b022c000f20ad0be8b2127be2763fd5e5b5dc9"
   }
  },
- "segslots_sha256": "55dc1b617934fbed62717fb40bbea5b6512068dca033552c80fe381c302e9137",
+ "segslots_sha256": "8d0f711a1258288806068879191c7d76903b03b94f86dfb689d625f96dedd7c9",
  "saves_changed": [],
  "checkpoints": [
   {"i":0,"ck":[3,32768,39,0],"secs":{"DATA":"be81174d3f77a60d","BSS":"dda292d5b08ee72d","STAK":"3346a0d3f9b3a626","RAND":"fceb758ebb8c5342","CNTS":"796eae457500b392","PAL":"fc90cc6dbde3bd7f","SCRN":"9fcd3d6777274b88"}},

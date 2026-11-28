@@ -14,8 +14,9 @@ The two differences from Exhume's golden:
   character with the session's `setup` applied by tools/u6save.py). The golden keeps the SHA-256
   of every file of that stage, and a golden whose stage has changed is stale, as one whose
   recording has.
-- **The far segments' slots** (golden/segslots.json, tools/segslots.py): their SHA-256 is kept,
-  and a golden made with another list is stale, since the list changes the digests.
+- **The far segments' slots** (golden/segslots.json, tools/segslots.py): the SHA-256 of the lists
+  (in one JSON form, so a checkout's line ends do not change it) is kept, and a golden made with
+  other lists is stale, since they change the digests.
 - **The saved games.** A DOS run's SAVEGAME is the whole folder: the game's own files, the
   stage over them and what the session wrote. The port's home holds the stage and what it
   wrote, and reads the rest from the game's folder (rp.py's port_saves). So the golden keeps
@@ -41,8 +42,12 @@ del sys.argv[1:3]
 
 # the words that hold far segments, for canon (tools/segslots.py; too many for exhume.toml)
 SLOTS = os.path.join(G.GOLDEN, 'segslots.json')
+SLOTS_DIGEST = None
 if os.path.exists(SLOTS):
-    G.SEG_SLOTS = {R._sec(k): tuple(v) for k, v in json.load(open(SLOTS))['slots'].items()}
+    _slots = json.load(open(SLOTS))['slots']
+    G.SEG_SLOTS = {R._sec(k): tuple(v) for k, v in _slots.items()}
+    # the lists' digest, not the file's: a checkout's line ends (CRLF on Windows) leave it alone
+    SLOTS_DIGEST = hashlib.sha256(json.dumps(_slots, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
 def canon(ck):
@@ -127,7 +132,7 @@ def write(name, run, stage):
     meta = G.golden_meta(name, run, 'dosbox-x', None)
     base = base_saves(stage)
     meta['u6_stage'] = {'files': files_sha(stage)}
-    meta['segslots_sha256'] = G.sha256(SLOTS) if os.path.exists(SLOTS) else None
+    meta['segslots_sha256'] = SLOTS_DIGEST
     meta['saves_changed'] = sorted(f for f, h in meta['saves'].items() if base.get(f) != h)
     n = G.write_golden(name, run, meta)
     print('u6golden: %s: %d checkpoints, %d saved-game files (%d changed by the session)' % (
@@ -143,7 +148,7 @@ def verify(name, run, stage, kind='port'):
     bad = [why for fatal, why in G.stale(name, g) if fatal]
     if (g.get('u6_stage') or {}).get('files') != files_sha(stage):
         bad.append('the session\'s stage (its setup, the character or u6save.py) has changed since the golden was made')
-    if g.get('segslots_sha256') != (G.sha256(SLOTS) if os.path.exists(SLOTS) else None):
+    if g.get('segslots_sha256') != SLOTS_DIGEST:
         bad.append('golden/segslots.json has changed since the golden was made (rp.py golden --redigest)')
     if bad:
         for why in bad:
