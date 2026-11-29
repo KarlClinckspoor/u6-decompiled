@@ -72,6 +72,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: verify-${{ matrix.os }}-${{ matrix.variant }}
+          # with two sessions' dumps (3 and 14 MB), to compare with DOS's kept runs
           path: |
             build/dos/replay/verify/*/*/port.log
+            build/dos/replay/verify/*/cr003/STATE.OUT
+            build/dos/replay/verify/*/smoke/STATE.OUT
           if-no-files-found: ignore
