@@ -145,6 +145,21 @@ unsigned char *u6_rp_lin(uint32_t l)
  * no segment of the arena. */
 void u6_rp_segs(uint16_t w[30])
 {
+	/* TEMPORARY (macOS SEGS[6]/[8] investigation): the pointers behind SEGS's two foreign words */
+	static int rp_dbg_n;
+	extern const void *mcga_info_ptr(void);
+	if (getenv("U6_RP_DEBUG") && *getenv("U6_RP_DEBUG") && rp_dbg_n < 3) {
+		extern uint8_t u6_bss[];
+		const struct McgaInfo *mi = (const struct McgaInfo *)mcga_info_ptr();
+		rp_dbg_n++;
+		fprintf(stderr, "rpdbg: dos_base=%p GrInfo=%p info=%p GrInfo->font=%p info.font=%p\n",
+		        (void *)dos_base, (void *)GrInfo, (const void *)mi, GrInfo ? (void *)GrInfo->font : 0, mi->font);
+		fprintf(stderr, "rpdbg: &Mouse=%p u6_bss+492=%p Mouse.saveBuf=%p *(u6_bss+518)=%p Mouse.shapes=%p\n",
+		        (void *)&Mouse, (void *)(u6_bss + 492), Mouse.saveBuf, *(void **)(u6_bss + 518), Mouse.shapes);
+		fprintf(stderr, "rpdbg: &GrInfo=%p &Mouse.saveBuf=%p offsetof(font)=%d\n",
+		        (void *)&GrInfo, (void *)&Mouse.saveBuf, (int)((char *)&GrInfo->font - (char *)GrInfo));
+		fflush(stderr);
+	}
 	w[0] = 0;
 	w[1] = seg(FarHeap);
 	w[2] = seg(Mem_BP);
