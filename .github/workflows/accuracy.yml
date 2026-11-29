@@ -40,6 +40,26 @@ jobs:
       - run: cmake -S port -B build -G Ninja -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build
 
+  gate:
+    # the DOS side: GAME.EXE, U.EXE and END.EXE rebuilt from SRC/, SRC_U/ and SRC_END/ with the
+    # original Turbo C 2.0 and MASM 3.0 in DOSBox-X, each byte-identical to the original
+    # (tools/gate.py; the bundle holds the originals and the toolchain)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, submodules: true}
+      - run: sudo apt-get update && sudo apt-get install -y age mtools && sudo snap install dosbox-x
+      - name: The private assets (the game, the toolchain, the character)
+        env:
+          U6_ASSETS_DEPLOY_KEY: ${{ secrets.U6_ASSETS_DEPLOY_KEY }}
+          U6_ASSETS_AGE_KEY: ${{ secrets.U6_ASSETS_AGE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: sh tools/ci-fetch.sh
+      - name: The gate
+        run: python3 tools/gate.py check
+
   verify:
     # the secrets exist for pushes, runs by hand and pull requests from this repository's branches
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
