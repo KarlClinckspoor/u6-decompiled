@@ -10,6 +10,8 @@ REPO=${U6_ASSETS_REPO:-KarlClinckspoor/u6port_testing}
 FILE=${U6_ASSETS_FILE:-u6-ci-assets.tar.gz.age}
 [ -n "$U6_ASSETS_DEPLOY_KEY" ] || { echo "ci-fetch: U6_ASSETS_DEPLOY_KEY is not set"; exit 2; }
 T=${RUNNER_TEMP:-$(mktemp -d)}
+! command -v cygpath >/dev/null || T=$(cygpath -u "$T")    # Windows (Git Bash): ssh takes /d/a/_temp
+PY=$(command -v python3 || command -v python)
 key="$T/u6-deploy-key"
 hosts="$T/u6-known-hosts"
 umask 077
@@ -25,7 +27,7 @@ for try in 1 2 3 4 5; do
 	fi
 	echo "ci-fetch: api.github.com/meta failed (try $try)"; sleep $((try * 5))
 done
-python3 -c "import json,sys; [print('github.com', k) for k in json.load(open(sys.argv[1]))['ssh_keys']]" "$meta" > "$hosts" \
+"$PY" -c "import json,sys; [print('github.com', k) for k in json.load(open(sys.argv[1]))['ssh_keys']]" "$meta" > "$hosts" \
 	|| { echo "ci-fetch: no SSH host keys from api.github.com/meta"; rm -f "$key"; exit 1; }
 rm -rf "$T/u6-assets"
 GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$hosts -o StrictHostKeyChecking=yes" \
