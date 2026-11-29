@@ -491,8 +491,10 @@ def port_build(variant='linux-gcc'):
     src = os.path.join(ROOT, 'port')
     if on_wsl_side(variant):
         b = PORT_WSL_BUILD[variant]
-        cmd = ('cmake -S %s -B %s -DCMAKE_C_COMPILER=%s -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build %s -j8 2>&1 | '
-               'grep -E "error|undefined" ; test -x %s/u6' % (shlex.quote(wsl_path(src)), b, cc, b, b))
+        # a failed build stops here (an old u6 left in the build folder is not run)
+        cmd = ('cmake -S %s -B %s -DCMAKE_C_COMPILER=%s -DCMAKE_BUILD_TYPE=Release >/dev/null && '
+               '{ cmake --build %s -j8 > %s/build.log 2>&1 || { grep -E "error|undefined" %s/build.log | head -40; exit 1; }; } && '
+               'test -x %s/u6' % (shlex.quote(wsl_path(src)), b, cc, b, b, b, b))
         if subprocess.run(['wsl', '-e', 'bash', '-lc', cmd]).returncode:
             sys.exit('rp: the port did not build (in WSL, %s)' % b)
         return b + '/u6'

@@ -13,6 +13,7 @@
 #else
 #include <unistd.h>
 #endif
+#pragma pack(1)     /* compat.h's packing, which an Apple header may have reset */
 #include "u6.h"
 #include "mouse.h"
 #include "gr.h"

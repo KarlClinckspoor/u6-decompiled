@@ -7,6 +7,7 @@
 #include_next <io.h>
 #else
 #include <unistd.h>
+#pragma pack(1)     /* compat.h's packing, which an Apple header may have reset */
 #endif
 #include <fcntl.h>
 #ifndef O_BINARY
