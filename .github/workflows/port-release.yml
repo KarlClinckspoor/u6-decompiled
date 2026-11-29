@@ -1,6 +1,7 @@
-# Builds the native port (port/) for Linux and Windows. Pushing a tag port-v*, or running
-# the workflow by hand with a release tag, publishes the builds as a GitHub pre-release
-# (the tag is made on the commit built), with port/RELEASE_NOTES.md as its text.
+# Builds the native port (port/) for Linux, Windows and macOS (Apple Silicon). Pushing a tag
+# port-v*, or running the workflow by hand with a release tag, publishes the builds as a GitHub
+# release (a pre-release when the tag has alpha, beta or rc in it; the tag is made on the commit
+# built), with port/RELEASE_NOTES.md as its text.
 name: port builds
 
 on:
@@ -63,9 +64,48 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: windows, path: u6port-windows-x64.zip}
 
+  macos:
+    runs-on: macos-latest   # Apple Silicon; the build runs on macOS 11 and later
+    env:
+      SDL2_VERSION: 2.30.9
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: true}   # exhume: portable.h
+      - run: brew install ninja
+      # SDL2 from source, for macOS 11 (Homebrew's is built for the runner's own macOS)
+      - run: |
+          curl -sSL -o sdl2.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-$SDL2_VERSION.tar.gz
+          tar xzf sdl2.tar.gz
+          cmake -S SDL2-$SDL2_VERSION -B sdl-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_INSTALL_PREFIX=$PWD/sdl -DSDL_TEST=OFF
+          cmake --build sdl-build && cmake --install sdl-build
+      - run: |
+          cmake -S port -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DSDL2_DIR=$PWD/sdl/lib/cmake/SDL2
+          cmake --build build
+      # u6 finds libSDL2 beside itself; both signed again (ad hoc) after the change
+      - run: |
+          mkdir u6port-macos-arm64
+          cp build/u6 u6port-macos-arm64/ && strip u6port-macos-arm64/u6
+          cp sdl/lib/libSDL2-2.0.0.dylib u6port-macos-arm64/
+          cd u6port-macos-arm64
+          for r in $(otool -l u6 | awk '/LC_RPATH/{getline; getline; print $2}'); do install_name_tool -delete_rpath "$r" u6; done
+          install_name_tool -add_rpath @executable_path u6
+          codesign --force -s - libSDL2-2.0.0.dylib u6
+          otool -L u6 | grep -i sdl
+          ./u6 --help > /dev/null   # it starts, with the libSDL2 beside it
+          cd ..
+          cp docs/port/PORT.md u6port-macos-arm64/README.md
+          cp SDL2-$SDL2_VERSION/LICENSE.txt u6port-macos-arm64/SDL2-LICENSE.txt
+          cp port/third_party/nuked-opl3/LICENSE u6port-macos-arm64/NUKED-OPL3-LICENSE.txt
+          tar czf u6port-macos-arm64.tar.gz u6port-macos-arm64
+      - uses: actions/upload-artifact@v4
+        with: {name: macos, path: u6port-macos-arm64.tar.gz}
+
   release:
     if: startsWith(github.ref, 'refs/tags/port-v') || inputs.release_tag != ''
-    needs: [linux, windows]
+    needs: [linux, windows, macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -75,6 +115,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          gh release create "$TAG" dist/* --prerelease --target "$GITHUB_SHA" \
-            --title "Ultima VI native port ${TAG#port-v} (Windows, Linux)" \
+          pre=; case "$TAG" in *alpha*|*beta*|*rc*) pre=--prerelease;; esac
+          gh release create "$TAG" dist/* $pre --target "$GITHUB_SHA" \
+            --title "Ultima VI native port ${TAG#port-v} (Windows, Linux, macOS)" \
             --notes-file port/RELEASE_NOTES.md
