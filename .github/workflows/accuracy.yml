@@ -68,8 +68,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}               # api.github.com/meta, past the shared rate limit
         run: sh tools/ci-fetch.sh
       - name: Every session against its golden
-        env:
-          U6_RP_DEBUG: ${{ runner.os == 'macOS' && '1' || '' }}   # TEMPORARY: rpport.c's SEGS pointers in port.log
         run: python tools/rp.py verify all --variant ${{ matrix.variant }}
       - if: failure()
         uses: actions/upload-artifact@v4

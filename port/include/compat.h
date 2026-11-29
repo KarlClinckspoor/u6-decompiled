@@ -20,6 +20,15 @@
 #include <string.h>
 #include <ctype.h>
 #include <math.h>
+/* every system header a packed source includes, here before the #pragma pack(1) below: some
+ * of Apple's end with #pragma pack(), which back to the default alignment for all that
+ * follows (on macOS rpport.c's struct tGr and tMouse came out unpacked); included here first,
+ * their include guards keep them from doing it again */
+#include <time.h>
+#include <fcntl.h>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 #define far
 #define near
