@@ -102,11 +102,18 @@ It reads `gamedata/` by default (`-d` for another folder). The walk is static, s
 
 ---
 
-## Native port for Windows and Linux (branch `portable`)
+## Native port for Windows, Linux and macOS (branch `portable`)
 
-The same sources also build a native Windows/Linux version on SDL2, with a settings screen
-over the game (F11), character creation, and a recording of every session that replays
-exactly. The DOS build stays byte-identical. See [docs/port/PORT.md](docs/port/PORT.md).
+The same sources also build a native version for Windows, Linux and macOS (Apple Silicon) on
+SDL2, with a settings screen over the game (F11), character creation, and a recording of every
+session that replays exactly. The DOS build stays byte-identical. See
+[docs/port/PORT.md](docs/port/PORT.md); downloads are on the Releases page.
+
+**Proved equal to DOS.** 51 recorded sessions, one of them 2,079 steps long, replay in the
+port with the same game state, memory, screen and saved games as the original DOS program at
+every step (apart from a few masked ranges the port has no counterpart for, such as Turbo C's
+runtime data), in five builds (Linux gcc and clang, Windows gcc and clang, macOS clang),
+checked on every push. How: [docs/PROVING_A_PORT.md](docs/PROVING_A_PORT.md).
 
 ### Fixes of the original's faults (optional)
 
@@ -179,6 +186,9 @@ work: formulas, tables and the functions that implement them.
 - [docs/LESSONS_PORT.md](docs/LESSONS_PORT.md): the native Windows/Linux port (one source
   for DOS and the host, the 16-bit world on a 64-bit machine, the drivers in C tested in an
   emulator, three programs in one executable, exact replays, sound).
+- [docs/PROVING_A_PORT.md](docs/PROVING_A_PORT.md): proving the port equal to DOS (the
+  replay build, dumps in DOS's layout, goldens, CI), what made it differ and how each kind was
+  found, and what carries over to Savage Empire and Martian Dreams.
 
 ## U.EXE decompiled
 

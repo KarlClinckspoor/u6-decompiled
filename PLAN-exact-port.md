@@ -1038,7 +1038,12 @@ The user's decision (section 19) carried out. `tools/u6save.py` edits a saved ga
    - ~~`make test`~~: done: the gate, the port build and its tests, then `make verify`;
    - ~~a pre-push hook~~: done: `tools/install-hooks.sh` installs `tools/prepush.sh` (the gate,
      and smoke, cr016 and savereload against their goldens; about 2 minutes);
-   - CI on Linux and Windows (and macOS) from an encrypted bundle.
+   - ~~CI on Linux and Windows (and macOS) from an encrypted bundle~~: done (2026-11-29).
+     accuracy.yml: the build (Ubuntu gcc and clang, macOS), the gate (snap DOSBox-X), and all
+     51 sessions against their goldens on Linux gcc and clang, macOS (Apple Silicon), Windows
+     gcc and clang. The macOS port needed three fixes (the BSS blocks as data, dgs.h's tables
+     aligned, compat.h's packing kept past Apple's headers). port-release.yml builds a macOS
+     download too.
    
    The port checks take about 1.5 minutes per session for all four builds. Run them one at a
    time: the machine runs low on memory, and Claude Code has stopped longer background runs.
@@ -1097,7 +1102,7 @@ The user's decision (section 19) carried out. `tools/u6save.py` edits a saved ga
    quality 0 points at object 0, the vehicle slot. To be taken up later, from the run's own
    notes or a session built with u6save.
 8. **A document: proving a port equal to DOS, and the other Ultima VI engine games (the user,
-   2026-11-27).**
+   2026-11-27).** Done (2026-11-29): docs/PROVING_A_PORT.md.
    - *The lessons*, in one place for readers outside this project:
      - the approach: the replay build, recordings, the state dumps, the masks, port-check in four
        builds;

@@ -1,6 +1,6 @@
 # Ultima VI, native port (branch `portable`)
 
-The game's own C compiled for Windows and Linux on SDL2: `GAME.EXE`'s (`SRC/`) and `U.EXE`'s
+The game's own C compiled for Windows, Linux and macOS on SDL2: `GAME.EXE`'s (`SRC/`) and `U.EXE`'s
 (`SRC_U/`: the title, the main menu, the introduction, the gypsy's character creation, the
 transfer of a character) and `END.EXE`'s (`SRC_END/`: the ending), the same files that still build byte-identical programs for DOS,
 with the DOS pieces they need rewritten in C under `port/`: the OSI assembly libraries,
@@ -12,7 +12,15 @@ files from its folder and never writes there.
 
 ## Building
 
-Ready-made builds for Windows and Linux are on the repository's Releases page.
+Ready-made builds for Windows, Linux and macOS (Apple Silicon) are on the repository's
+Releases page. On macOS the download is not signed by a registered developer, so macOS refuses
+to start it at first. In Terminal, in the folder you unpacked it in:
+
+    xattr -dr com.apple.quarantine u6port-macos-arm64
+    ./u6port-macos-arm64/u6 --data "/path/to/Ultima 6"
+
+(or allow it under System Settings, Privacy & Security, "Open Anyway", once for `u6` and once
+for `libSDL2-2.0.0.dylib`).
 
 The port lives on the `portable` branch, so check it out first (the commands below run
 from the repository's top folder):
@@ -47,6 +55,12 @@ Windows, cross-compiled from Linux (`apt install mingw-w64`, and SDL2's
 
 and put `SDL2.dll` (from `SDL2-2.x/x86_64-w64-mingw32/bin`) next to `u6.exe`.
 MSVC's own compiler does not take the game's C89; clang-cl does.
+
+macOS (Xcode's command line tools, and Homebrew: `brew install cmake ninja sdl2`):
+
+    cmake -S port -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+    cmake --build build
+    ./build/u6 --data "/path/to/Ultima 6"
 
 The DOS build is unchanged: `python3 tools/dosbuild.py --tools DIR` builds `GAME.EXE` with
 Turbo C 2.0 and MASM in a headless DOSBox and checks that it is identical to the reference.
@@ -290,14 +304,16 @@ mouse button change and at its end; its replay with `--out` writes the same dump
 
 ### CI
 
-`.github/workflows/accuracy.yml` checks the port against DOS on GitHub's runners, in two jobs:
+`.github/workflows/accuracy.yml` checks the port against DOS on GitHub's runners, in three jobs:
 - **build:** the port on Ubuntu (gcc, clang) and macOS (clang, Apple Silicon). It needs no data,
   so forks' pull requests run it too.
-- **verify:** every session against its golden (`rp.py verify all`) on Linux gcc, Linux clang
-  and macOS. It runs on pushes to `portable`, by hand, and for pull requests from this
-  repository's own branches.
+- **gate:** `tools/gate.py check` on Ubuntu, with snap DOSBox-X: the three programs rebuilt with
+  the original toolchain, byte-identical to the originals.
+- **verify:** every session against its golden (`rp.py verify all`) on Linux gcc, Linux clang,
+  macOS, and Windows gcc and clang (the image's MSYS2). It runs on pushes to `portable`, by
+  hand, and for pull requests from this repository's own branches, as does the gate.
 
-The game is never in this repository. `verify` takes it from an encrypted bundle, as Exhume
+The game is never in this repository. `gate` and `verify` take it from an encrypted bundle, as Exhume
 does (exhume/docs/ci-bundle.md):
 - **The bundle:** `sh tools/makebundle.sh` writes `~/u6-ci-assets.tar.gz.age`. It holds your
   copy of the game, the original toolchain and the character every session starts from, with
@@ -310,8 +326,11 @@ does (exhume/docs/ci-bundle.md):
   trusting only the SSH host keys GitHub publishes, and deletes the key. Then
   `tools/ci-assets.sh` decrypts with the age key on age's standard input, checks every file
   against SHA256SUMS, and puts them where the tools expect them.
-- **The character:** `rp.py chargen` accepts it by its SHA-1, so the runners need no DOSBox-X.
-- **Not yet in CI:** the gate (it needs DOSBox-X on the runner) and the Windows builds.
+- **The character:** `rp.py chargen` accepts it by its SHA-1, so `verify` needs no DOSBox-X.
+
+`.github/workflows/port-release.yml` ("port builds") builds the downloads: Linux (Ubuntu 22.04,
+clang), Windows (MinGW, cross-compiled) and macOS (Apple Silicon, macOS 11 and later, SDL2
+built from source and shipped beside `u6`). A `port-v*` tag publishes them as a release.
 
 To make the bundle again after a change to the game files or the toolchain, run
 `sh tools/makebundle.sh` and commit the new file in place of the old one.
