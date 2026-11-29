@@ -4,8 +4,12 @@
 #ifndef U6PORT_DGS_H
 #define U6PORT_DGS_H
 #include <stdint.h>
-/* 16 bytes however it is packed: the game's sources pack every struct (compat.h), the port's
- * files do not, and the tables cross from one to the other */
+/* The game's sources pack every struct (compat.h), the port's files do not, and these tables
+ * cross from one to the other: they keep the host's own alignment wherever they are read (and
+ * Apple's arm64 linker refuses a pointer at an unaligned address in initialised data) */
+#pragma pack(push)
+#pragma pack()
+/* 16 bytes however it is packed */
 struct u6_dgs {
 	const void *p;
 	uint32_t n;
@@ -32,4 +36,5 @@ struct dg_fn {
 	const void *f;
 	uint16_t seg, off;
 };
+#pragma pack(pop)
 #endif
