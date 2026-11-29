@@ -14,7 +14,19 @@ key="$T/u6-deploy-key"
 hosts="$T/u6-known-hosts"
 umask 077
 printf '%s\n' "$U6_ASSETS_DEPLOY_KEY" > "$key"
-curl -fsSL https://api.github.com/meta | python3 -c "import json,sys; [print('github.com', k) for k in json.load(sys.stdin)['ssh_keys']]" > "$hosts"
+# with the job's token when there is one (GITHUB_TOKEN): an anonymous request shares the runner
+# IP's rate limit, which the macOS runners exhaust
+meta="$T/u6-meta.json"
+for try in 1 2 3 4 5; do
+	if [ -n "$GITHUB_TOKEN" ]; then
+		curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/meta -o "$meta" && break
+	else
+		curl -fsSL https://api.github.com/meta -o "$meta" && break
+	fi
+	echo "ci-fetch: api.github.com/meta failed (try $try)"; sleep $((try * 5))
+done
+python3 -c "import json,sys; [print('github.com', k) for k in json.load(open(sys.argv[1]))['ssh_keys']]" "$meta" > "$hosts" \
+	|| { echo "ci-fetch: no SSH host keys from api.github.com/meta"; rm -f "$key"; exit 1; }
 rm -rf "$T/u6-assets"
 GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$hosts -o StrictHostKeyChecking=yes" \
 	git clone -q --depth 1 "git@github.com:$REPO.git" "$T/u6-assets" || { rm -f "$key"; exit 1; }
