@@ -257,52 +257,17 @@ Every fault the review claimed was turned into a session and played. The claim c
 
 ## 11. Savage Empire and Martian Dreams
 
-Both are Worlds of Ultima games by Origin (1990, 1991) on the Ultima VI engine. ScummVM's
-Ultima VI engine (formerly Nuvie) runs all three games from the same code, which shows how much
-they share. Nothing below has been tried yet: it is a plan, with what to check first.
+Both Worlds of Ultima games (Origin, 1990 and 1991) run on the Ultima VI engine, and both are
+already decompiled, with gates that rebuild their programs byte for byte (`../u6se-decompiled`,
+`../u6md-decompiled`). Their compiler is Turbo C++ 1.00, not Ultima VI's Turbo C 2.0, and Martian
+Dreams' `GAME.EXE` has 17 VROOMM overlays. How the engine changed from game to game, and why, is
+in `../u6md-decompiled/docs/ENGINE_EVOLUTION.md`.
 
-### What should carry over
-
-- **The OSI library** (files, keyboard, LZW, mouse, timer, random numbers, PC speaker), its C
-  rewrite and its emulator tests (`port/tests/*_diff.py`), if the games link the same library.
-  Compare the library's routines in each EXE against Ultima VI's first.
-- **The graphics and music drivers** (`port/gfx/mcga.c`, the AdLib driver), if their driver
-  files are the same or close. Compare the `.DRV` files byte for byte.
-- **The object and area code, the conversation interpreter, the schedule code**: the engine's
-  core. The decompiled names and `docs/FINDINGS.md` should carry over where the code matches.
-- **The replay hooks** (`SRC/rpgame.h`, `SRC/hookgame.h`): the same inputs, at the same kind of
-  points.
-- **u6save's formats** (OBJLIST, the area files), as far as each game's saves match them.
-
-### What each game changes
-
-Its own `GAME.EXE` with game-specific systems: Savage Empire's tribes, crafting and its
-different party; Martian Dreams' Victorian-era Mars, its own items and machines. Their own data
-files, conversation scripts and maps. Possibly a different introduction and character creation.
-
-### Is a byte-identity gate likely?
-
-Check first whether the games were built with the same Turbo C 2.0 and MASM. Turbo C 2.0 leaves
-its copyright string at the start of DGROUP ("Turbo-C - Copyright (c) 1988 Borland Intl."), and
-its start-up code and library routines are recognisable. If it is the same compiler, the same
-decompile-and-gate method applies, and Ultima VI's decompiled functions are a starting point for
-each matching function. If not, the gate needs that compiler.
-
-### An estimated plan
-
-In the order this project took:
-1. Identify the compiler and libraries; set up the gate with the original toolchain.
-2. Decompile `GAME.EXE` function by function, reusing Ultima VI's C where the code matches,
-   until the gate passes.
-3. Build the replay DOS build; record sessions with KEYFEED.
-4. Port: generate the BSS and DGROUP tables, reuse the OSI library and the drivers, write the
-   game's DGROUP in DOS's layout.
-5. Prove the port against DOS session by session, then make goldens and CI.
-6. Review the code, play each claim out, and fix the real faults behind port-only flags.
-
-The tools to generalise: `rp.py` (game names, sessions, the character stage), `u6save.py` (the
-save formats), `gen_dgroup.py` and `gen_bss.py` (their inputs are the map file and `BSS.ASM`),
-and `sessions.toml`.
+The plan for their native ports is [docs/PORTING_SE_MD.md](PORTING_SE_MD.md): what carries over
+from this port (the DOS arena, the OSI rewrites, the VGA driver, of which Savage Empire's is a
+96% match; the whole proof chain), what each game needs new (STRAX.DRV's AdLib layer, EMS, the
+title drivers, MD's overlay buffer and stub entries), one shared runtime instead of three forks,
+the order of the work and the risks.
 
 ### The same review on those games
 

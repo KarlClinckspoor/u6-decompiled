@@ -189,6 +189,8 @@ work: formulas, tables and the functions that implement them.
 - [docs/PROVING_A_PORT.md](docs/PROVING_A_PORT.md): proving the port equal to DOS (the
   replay build, dumps in DOS's layout, goldens, CI), what made it differ and how each kind was
   found, and what carries over to Savage Empire and Martian Dreams.
+- [docs/PORTING_SE_MD.md](docs/PORTING_SE_MD.md): a plan for native ports of Savage Empire and
+  Martian Dreams, both already decompiled byte for byte, on a runtime shared with this port.
 
 ## U.EXE decompiled
 
