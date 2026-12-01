@@ -3,8 +3,8 @@
  * force-includes), port/u/ugfx.c, the port/sys files it uses, port/gfx/vgadac.c,
  * port/replay/replay.c and osi_stubs.c (the platform: a settable clock, key queue,
  * mouse). This file is compiled as the port's own C: U's names are written U_*. */
-#include "../sys/dosmem.h"
-#include "../platform/plat.h"
+#include "dosmem.h"
+#include "plat.h"
 
 #include <stdint.h>
 #include <string.h>

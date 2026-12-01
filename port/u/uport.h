@@ -1,4 +1,4 @@
-/* Force-included (after port/include/compat.h) into every file of U.EXE's C (SRC_U) and of
+/* Force-included (after runtime/include/compat.h) into every file of U.EXE's C (SRC_U) and of
  * its OSI library's port (port/u/osilib) when they are compiled for the host.
  *
  * U.EXE and GAME.EXE are two DOS programs; the port links both into one executable, so

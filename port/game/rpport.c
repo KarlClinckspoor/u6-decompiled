@@ -3,7 +3,7 @@
  * headers, compat.h), since the SEGS words and the far heap's bounds read the game's own
  * structures (struct tMouse, struct tGr, union tHandler), which hold host pointers here where
  * DOS's hold segment:offset pairs: each pointer is turned back into the segment it names in
- * the DOS arena (FP_SEG, port/sys/dosmem.c), so tools/replay.py's [replay.segments] can pair
+ * the DOS arena (FP_SEG, runtime/sys/dosmem.c), so tools/replay.py's [replay.segments] can pair
  * it with DOS's. */
 #include <fcntl.h>
 #include <string.h>
@@ -41,7 +41,7 @@ const char *session_game_home(void);
 long dos_linear(const volatile void *p);
 extern uint8_t *dos_base;
 
-/* replay.c's port-only references: enhance_on and enhance_names are the fixes' (port/sys/fixes.c);
+/* replay.c's port-only references: enhance_on and enhance_names are the fixes' (runtime/sys/rtfixes.c);
  * no cheats (test set-ups go through the saved game instead) */
 int cheat_scripted(void) { return 0; }
 int bc_open_host(const char *name, int flags, int mode) { return open(name, flags | O_BINARY, mode); }

@@ -50,7 +50,7 @@
  * heights of 6, 9, 0Ch, 0Fh, 12h): bad windows (right < left, bottom < top) make huge
  * copies, as in DOS.
  *
- * Memory: the pixels are surface->segment:offset in the DOS arena (port/sys/dosmem.h;
+ * Memory: the pixels are surface->segment:offset in the DOS arena (runtime/sys/dosmem.h;
  * the screen is A000:0000); far pointers (pScanlines, shapes, saveBuf, the font) are
  * turned into segment:offset with dos_fp_seg/dos_fp_off so that their offset arithmetic
  * wraps at 64 KB as in DOS (use pointers into the arena for exact results; a pointer

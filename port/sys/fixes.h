@@ -3,12 +3,13 @@
  * the port plays exactly as DOS does: the game's code tests them only in port-only lines of
  * SRC (SRC/u6port.h's U6_FIX, under !__TURBOC__), so the DOS builds never see them. The set is
  * chosen before the game starts and never changes while it runs; a session played with fixes
- * is recorded with them (replay.c's format 5) and replays with them. docs/port/FIXES.md. */
+ * is recorded with them (replay.c's format 5) and replays with them. docs/port/FIXES.md.
+ *
+ * Ultima VI's list: the bits here, the table in fixes.c (rt_flags); the parsing, the names and
+ * the recording's list are the runtime's (runtime/sys/rtfixes.h). */
 #ifndef PORT_FIXES_H
 #define PORT_FIXES_H
-#include <stdint.h>
-#include <stddef.h>
-#include <stdio.h>
+#include "rtfixes.h"
 
 /* bit i of enhance_on: the fix in entry i of the table (fixes.c) */
 enum {
@@ -41,27 +42,5 @@ enum {
 	ENH_LOOK_TILE,          /* Look: every object on the tile, repeats grouped */
 	FLAG_COUNT
 };
-enum { KIND_FIX, KIND_ENHANCE, KIND_ANY };
-
-extern uint32_t enhance_on;     /* replay.c's name: the session's flags */
-
-/* LIST ("all", "none", or names comma-separated, a "-" before a name turning it off) into
- * *mask, for the flags of KIND (KIND_FIX: --fixes, KIND_ENHANCE: --enhance, KIND_ANY: a
- * recording's); -1 (and a message) for an unknown name, *mask unchanged */
-int fixes_parse(const char *list, uint32_t *mask, int kind);
-/* MASK's names comma-separated ("" for none); replay.c writes them into a recording */
-char *enhance_names(uint32_t mask, char *buf, int n);
-/* --fixes list, --enhance list */
-void fixes_list(FILE *f, int kind);
-/* the fixes a recording was made with (format 5's chunk of stream 9) into *mask: 0, or -1
- * for a recording that names a fix this build lacks */
-int fixes_from_recording(const char *path, uint32_t *mask);
-/* one line on stderr when any is on */
-void fixes_log(void);
-/* the bits of KIND's flags */
-uint32_t fixes_kind_mask(int kind);
-/* flag I's name, finding ("" for an enhancement) and one-line description; its kind, or -1 past
- * the last (the settings screen's Fixes and Enhance tabs, port/ui/overlay.c) */
-int fixes_info(int i, const char **name, const char **cr, const char **about);
 
 #endif

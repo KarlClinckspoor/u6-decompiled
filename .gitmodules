@@ -1,3 +1,6 @@
 [submodule "exhume"]
 	path = exhume
 	url = https://github.com/KarlClinckspoor/Exhume
+[submodule "runtime"]
+	path = runtime
+	url = ../u6-runtime.git

@@ -22,9 +22,9 @@
  */
 #include "uosi.h"
 #include "ufar.h"
-#include "../../platform/plat.h"
+#include "plat.h"
 #include "../../gfx/vgadac.h"
-#include "../../sys/dosfs.h"
+#include "dosfs.h"
 
 #include <string.h>
 

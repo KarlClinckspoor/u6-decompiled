@@ -1,7 +1,7 @@
 /* Test shim for port/gfx/mcga.c (mcga_diff.py loads it with ctypes): a stand-alone DOS
  * arena (dosmem.h) and the two platform calls the driver makes. */
-#include "../sys/dosmem.h"
-#include "../platform/plat.h"
+#include "dosmem.h"
+#include "plat.h"
 #include "../gfx/mcga.h"
 
 static uint8_t arena[0x110000];

@@ -26,7 +26,7 @@
 #include "osi.h"
 #include "video.h"
 #include "dosint.h"
-#include "../platform/plat.h"
+#include "plat.h"
 
 #define PIT_HZ 1193182u
 #define TICK_NS 54925416u          /* 65536 / 1193182 s, in ns */

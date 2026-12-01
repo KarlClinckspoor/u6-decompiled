@@ -21,7 +21,7 @@
  * n / loopsPerTick ticks, which the port waits in real time.
  */
 #include "uosi.h"
-#include "../../platform/plat.h"
+#include "plat.h"
 
 #define TICK_NS 54925416u          /* 65536 / 1193182 s */
 #define UOSI_MAX_CATCHUP 18u       /* a second of ticks */

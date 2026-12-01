@@ -18,9 +18,9 @@
  *   DEX+1, Honor STR+1 INT+1, Spirituality +1 each, Humility none (karma +3).
  */
 #include "newchar.h"
-#include "../platform/plat.h"
-#include "../sys/dosfs.h"
-#include "../sys/dosmem.h"
+#include "plat.h"
+#include "dosfs.h"
+#include "dosmem.h"
 #include "../sys/osi.h"
 
 #include <stdio.h>

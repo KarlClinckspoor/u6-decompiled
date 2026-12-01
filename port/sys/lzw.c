@@ -24,7 +24,7 @@
 #include "osi.h"
 #include "dosfs.h"
 #include "dosmem.h"
-#include "../platform/plat.h"
+#include "plat.h"
 
 #define CLEAR 256
 #define EOFCODE 257

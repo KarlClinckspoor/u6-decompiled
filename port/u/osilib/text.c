@@ -10,7 +10,7 @@
  */
 #include "uosi.h"
 #include "ufar.h"
-#include "../../platform/plat.h"
+#include "plat.h"
 
 #include <stdarg.h>
 #include <string.h>

@@ -4,9 +4,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "../sys/dosmem.h"
-#include "../platform/plat.h"
-#include "../third_party/nuked-opl3/opl3.h"
+#include "dosmem.h"
+#include "plat.h"
+#include "nuked-opl3/opl3.h"
 
 void MUSDRV_0(int port);
 void MUSDRV_3(void);

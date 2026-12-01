@@ -13,7 +13,7 @@
  * millisecond. These names are not renamed: GAME.EXE's port has no
  * kbhit or getch. U's keys are read live (not recorded). */
 #include "uosi.h"
-#include "../../platform/plat.h"
+#include "plat.h"
 
 static int pending = -1;   /* the scan code of an extended key, for the next getch */
 

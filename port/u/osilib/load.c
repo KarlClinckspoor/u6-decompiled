@@ -1,7 +1,7 @@
 /* LZW.ASM (+ LZ.INC), LOADNEAR.ASM, LOADFAR.ASM: whole files loaded into memory the
  * routine allocates (docs/port/U_OSILIB.md).
  *
- * The files are DOS files of the port's file system (port/sys/dosfs.c) through plain DOS
+ * The files are DOS files of the port's file system (runtime/sys/dosfs.c) through plain DOS
  * calls (no OSI error handler), as in DOS. Near memory is the host's heap (malloc, as U's
  * C has it), far memory the Turbo C far heap in the DOS arena (farmalloc, compat.h).
  *
@@ -13,8 +13,8 @@
  * itself in a PC), so the output is the same and nothing of U's memory moves. */
 #include "uosi.h"
 #include "ufar.h"
-#include "../../sys/dosfs.h"
-#include "../../platform/plat.h"
+#include "dosfs.h"
+#include "plat.h"
 
 #include <stdlib.h>
 

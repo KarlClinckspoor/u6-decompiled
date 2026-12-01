@@ -33,6 +33,19 @@ else()
 	endif()
 endif()
 
+# The shared runtime of the engine's ports (the u6-runtime submodule, runtime/README.md): the
+# DOS arena and file system, compat.h and Borland's headers, the settings and the settings
+# screen, the SDL2 backend, the OPL emulator. Ultima VI gives it rt_game (sys/rtgame.c), the
+# fixes' table (sys/fixes.c) and include/gamecompat.h.
+set(RT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../runtime)
+if(NOT EXISTS ${RT_DIR}/runtime.cmake)
+	message(FATAL_ERROR "runtime/runtime.cmake is missing: git submodule update --init")
+endif()
+include(${RT_DIR}/runtime.cmake)
+# the runtime's headers the port's own C includes by name: plat.h, hostfs.h, dosmem.h, dosfs.h,
+# rtfixes.h, overlay.h, settings.h, nuked-opl3/opl3.h
+set(RT_HOST_INC ${RT_DIR}/platform ${RT_DIR}/sys ${RT_DIR}/ui ${RT_DIR}/third_party)
+
 # ---- the game's C, compiled as Turbo C saw it ----
 file(GLOB GAME_C ${GAME_SRC}/*.c)
 # gamestat.c's and monsdata.c's variables keep DOS's layout: the port defines each file's
@@ -54,7 +67,8 @@ endforeach()
 set(EXHUME_REPLAY ${CMAKE_CURRENT_SOURCE_DIR}/../exhume/runtime/replay/replay.c)
 add_library(u6game OBJECT ${GAME_C} game/gamestat_port.c game/monsdata_port.c
 	game/rpport.c game/dgroup_port.c ${TU_WRAP} ${EXHUME_REPLAY})
-target_include_directories(u6game PRIVATE ${GAME_SRC} ${CMAKE_CURRENT_SOURCE_DIR}/include ${EXHUME_INC})
+target_include_directories(u6game PRIVATE ${GAME_SRC} ${CMAKE_CURRENT_SOURCE_DIR}/include ${RT_INCLUDE} ${EXHUME_INC}
+	${RT_DIR}/sys)
 foreach(f ${GAME_C})
 	get_filename_component(n ${f} NAME_WE)
 	set_source_files_properties(${f} PROPERTIES COMPILE_DEFINITIONS PORT_TU_${n})
@@ -64,7 +78,7 @@ if(MSVC AND NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
 endif()
 target_compile_options(u6game PRIVATE
 	-std=gnu89 -fsigned-char -fwrapv -fno-strict-aliasing
-	-include ${CMAKE_CURRENT_SOURCE_DIR}/include/compat.h
+	-include ${RT_INCLUDE}/compat.h
 	-Wno-everything)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang")
 	target_compile_options(u6game PRIVATE
@@ -80,8 +94,8 @@ set(U_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../SRC_U)
 file(GLOB U_C ${U_SRC}/*.c)
 file(GLOB U_OSILIB_C ${CMAKE_CURRENT_SOURCE_DIR}/u/osilib/*.c)
 add_library(u6u OBJECT ${U_C} ${U_OSILIB_C})
-target_include_directories(u6u PRIVATE ${U_SRC} ${CMAKE_CURRENT_SOURCE_DIR}/u ${CMAKE_CURRENT_SOURCE_DIR}/include ${EXHUME_INC}
-	${CMAKE_CURRENT_SOURCE_DIR}/sys ${CMAKE_CURRENT_SOURCE_DIR}/platform)
+target_include_directories(u6u PRIVATE ${U_SRC} ${CMAKE_CURRENT_SOURCE_DIR}/u ${CMAKE_CURRENT_SOURCE_DIR}/include ${RT_INCLUDE} ${EXHUME_INC}
+	${CMAKE_CURRENT_SOURCE_DIR}/sys ${RT_HOST_INC})
 foreach(f ${U_C})
 	get_filename_component(n ${f} NAME_WE)
 	set_source_files_properties(${f} PROPERTIES COMPILE_DEFINITIONS PORT_UTU_${n})
@@ -91,7 +105,7 @@ set_property(SOURCE ${U_SRC}/chargen.c APPEND PROPERTY COMPILE_DEFINITIONS PORT_
 set_property(SOURCE ${U_SRC}/intro.c APPEND PROPERTY COMPILE_DEFINITIONS PORT_U_FRAME=0x06E9)
 target_compile_options(u6u PRIVATE
 	-std=gnu89 -fsigned-char -fwrapv -fno-strict-aliasing
-	"SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/compat.h"
+	"SHELL:-include ${RT_INCLUDE}/compat.h"
 	"SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/u/uport.h"
 	-Wno-everything)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang")
@@ -108,7 +122,7 @@ set(E_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../SRC_END)
 file(GLOB E_C ${E_SRC}/*.c ${CMAKE_CURRENT_SOURCE_DIR}/end/lib/*.c)
 add_library(u6end OBJECT ${E_C})
 target_include_directories(u6end PRIVATE ${E_SRC} ${U_SRC} ${CMAKE_CURRENT_SOURCE_DIR}/end ${CMAKE_CURRENT_SOURCE_DIR}/u
-	${CMAKE_CURRENT_SOURCE_DIR}/include ${EXHUME_INC} ${CMAKE_CURRENT_SOURCE_DIR}/sys ${CMAKE_CURRENT_SOURCE_DIR}/platform)
+	${CMAKE_CURRENT_SOURCE_DIR}/include ${RT_INCLUDE} ${EXHUME_INC} ${CMAKE_CURRENT_SOURCE_DIR}/sys ${RT_HOST_INC})
 target_compile_definitions(u6end PRIVATE PORT_END)
 foreach(f ${E_C})
 	get_filename_component(n ${f} NAME_WE)
@@ -116,7 +130,7 @@ foreach(f ${E_C})
 endforeach()
 target_compile_options(u6end PRIVATE
 	-std=gnu89 -fsigned-char -fwrapv -fno-strict-aliasing
-	"SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/compat.h"
+	"SHELL:-include ${RT_INCLUDE}/compat.h"
 	"SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/end/eport.h"
 	-Wno-everything)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang")
@@ -128,12 +142,12 @@ else()
 endif()
 
 # ---- the port ----
-file(GLOB PORT_C
-	sys/*.c gfx/*.c ui/*.c u/*.c end/*.c platform/hostfs.c platform/sdl2/plat_sdl2.c
-	third_party/nuked-opl3/opl3.c)
-add_executable(u6 ${PORT_C} $<TARGET_OBJECTS:u6game> $<TARGET_OBJECTS:u6u> $<TARGET_OBJECTS:u6end>)
-target_include_directories(u6 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/platform)
-target_compile_options(u6 PRIVATE -fsigned-char -fwrapv -fno-strict-aliasing)
+file(GLOB PORT_C sys/*.c gfx/*.c ui/*.c u/*.c end/*.c)
+add_executable(u6 ${PORT_C} $<TARGET_OBJECTS:rt> $<TARGET_OBJECTS:u6game> $<TARGET_OBJECTS:u6u> $<TARGET_OBJECTS:u6end>)
+target_include_directories(u6 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${RT_HOST_INC})
+# the runtime's include/ only for #include "..." (dos.h in sys/dosint.h, rtgame.h): on the
+# search path for <...> its io.h would stand in front of the host's in the port's own C
+target_compile_options(u6 PRIVATE -fsigned-char -fwrapv -fno-strict-aliasing "SHELL:-iquote ${RT_INCLUDE}")
 target_link_libraries(u6 PRIVATE ${SDL2_TARGET} m)
 if(WIN32)
 	target_link_options(u6 PRIVATE -mwindows)

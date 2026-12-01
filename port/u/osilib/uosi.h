@@ -1,7 +1,7 @@
 /* U.EXE's OSI library (SRC_U/OSILIB) in C: the declarations shared by its files.
  *
  * The files of port/u/osilib are compiled like U's own C (SRC_U/*.c): -std=gnu89
- * -fsigned-char -fwrapv, force-included port/include/compat.h then port/u/uport.h, whose
+ * -fsigned-char -fwrapv, force-included runtime/include/compat.h then port/u/uport.h, whose
  * urename.h turns every public name of U, the library's included, into U_<name>. So the
  * functions below are written with their original names (TXT_clear, MOUSE_SERVE, ...)
  * and are U_TXT_clear, U_MOUSE_SERVE, ... in the executable; they never collide with

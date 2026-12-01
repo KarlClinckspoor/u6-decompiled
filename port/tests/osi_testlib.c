@@ -2,8 +2,8 @@
  * only compares arrays. Built into libosi_test.so with the port/sys files, osi_stubs.c,
  * and port/gfx/vgadac.c (see run_osilib_tests.sh). */
 #include "../sys/osi.h"
-#include "../sys/dosfs.h"
-#include "../sys/dosmem.h"
+#include "dosfs.h"
+#include "dosmem.h"
 
 #include <string.h>
 

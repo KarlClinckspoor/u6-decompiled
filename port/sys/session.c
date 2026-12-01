@@ -19,10 +19,10 @@
 #include "session.h"
 #include "osi.h"
 #include "adlib.h"
-#include "../platform/plat.h"
-#include "../platform/hostfs.h"
-#include "../ui/overlay.h"
-#include "../ui/settings.h"
+#include "plat.h"
+#include "hostfs.h"
+#include "overlay.h"
+#include "settings.h"
 
 #include <signal.h>
 #include <stdio.h>

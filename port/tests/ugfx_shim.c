@@ -1,6 +1,6 @@
 /* Test shim for port/u/ugfx.c (ugfx_diff.py loads it with ctypes): a stand-alone DOS
  * arena with the dosmem.h calls the driver makes. */
-#include "../sys/dosmem.h"
+#include "dosmem.h"
 #include "../u/ugfx.h"
 
 static uint8_t arena[0x110000];

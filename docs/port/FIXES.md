@@ -110,7 +110,8 @@ The moonstone guard is a few lines in objcmd.c's UseMoonstone, under the same `U
   `U6_FIX(FIX_...)` (SRC/u6port.h). Neither DOS build sees them, so:
   - GAME.EXE stays byte-identical to the original (`tools/gate.py check`: 3 of 3);
   - the replay DOS build keeps its size (the same sha1), so every recording stays valid.
-- **The registry:** port/sys/fixes.c, which holds the names, the parsing and the list.
+- **The registry:** port/sys/fixes.c holds the names (`rt_flags`, in the order of fixes.h's
+  bits); the parsing and the list are the shared runtime's (runtime/sys/rtfixes.c).
 - **The flags are fixed for the session:** they are set before the game starts and never change
   while it runs.
 - **Recordings and replays:**

@@ -3,7 +3,7 @@
  * The clock can be real or simulated (sleeping advances it), the keyboard is a queue, the
  * mouse a settable state, the speaker a log. */
 #define _POSIX_C_SOURCE 200809L
-#include "../platform/plat.h"
+#include "plat.h"
 #include "../sys/osi.h"
 
 #include <setjmp.h>

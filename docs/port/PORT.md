@@ -232,15 +232,21 @@ mouse button change and at its end; its replay with `--out` writes the same dump
   music driver's far call, a string literal the game writes into) that expand to exactly
   the original tokens under Turbo C. `SRC/u6.h` includes the port's prototypes on the host
   only.
-- `port/include/compat.h`, force-included in the game's files on the host: the memory-model
-  keywords go away, `MK_FP`/`FP_SEG`/`FP_OFF` and the far heap work on a 1 MB DOS arena
-  (`port/sys/dosmem.c`), Borland's library names are provided, every struct is packed.
+- `runtime/`: the shared runtime of the engine's ports (the `u6-runtime` submodule, also for
+  Savage Empire and Martian Dreams; `runtime/README.md`). Its `include/compat.h` is
+  force-included in the game's files on the host: the memory-model keywords go away,
+  `MK_FP`/`FP_SEG`/`FP_OFF` and the far heap work on a 1 MB DOS arena (`runtime/sys/dosmem.c`),
+  Borland's library names are provided, every struct is packed; it includes
+  `port/include/gamecompat.h`, Ultima VI's own declarations. The runtime also holds the DOS
+  file system (`sys/dosfs.c`), the fixes' parsing (`sys/rtfixes.c`), the settings screen and
+  file (`ui/`), `plat.h` and its SDL2 backend (`platform/`) and Nuked OPL3. Ultima VI gives it
+  its names (`port/sys/rtgame.c`) and its fixes (`port/sys/fixes.c`).
 - Data layout: the game's uninitialised data is one block in DOS's order
   (`port/sys/bss.c`, from `port/tools/gen_bss.py`), and two files keep DOS's exact layout as
   packed blocks (`port/tools/gen_block.py`): `gamestat.c` (the saved game's state block)
   and `monsdata.c` (read past its tables for creatures that are not monsters).
 - `port/sys/`: the OSI library (files, LZW, random, timer, keyboard, mouse, speaker) and
-  the DOS file system and interrupts, in C (`docs/port/OSILIB.md`); `portmain.c` (start-up)
+  the DOS interrupts, in C (`docs/port/OSILIB.md`); `portmain.c` (start-up)
   and `session.c` (home folder, recordings, replays).
 - `port/gfx/mcga.c`: the MCGA driver U6MCGA.DRV in C (`docs/port/MCGA_DRIVER.md`).
 - `port/u/`: `U.EXE` in the port. Its C (`SRC_U/`, with `SRC_U/u6port.h` as `SRC/` has)
@@ -258,10 +264,10 @@ mouse button change and at its end; its replay with `--out` writes the same dump
   `lib/stars.c` is its starfield (`stars.asm`) in C, `erun.c` runs it. `GAME.EXE`'s exec of
   `END.EXE` runs it in the same process, after the session (the ending is not recorded).
 - `port/sys/adlib.c`: the AdLib driver U6ADLIB.DRV in C, run at 60 Hz in the audio
-  callback, through Nuked OPL3 (`port/third_party/nuked-opl3`, LGPL 2.1).
-- Recording and replaying: Exhume's `runtime/replay/replay.c`, with the port's bindings
-  (`port/include/rpport.h`, `port/game/rpport.c`); `port/ui/`: the settings screen, the
-  settings file; `port/platform/`: `plat.h` and its SDL2 backend.
+  callback, through Nuked OPL3 (`runtime/third_party/nuked-opl3`, LGPL 2.1).
+- Recording and replaying: Exhume's `runtime/replay/replay.c` (in `exhume/`), with the port's
+  bindings (`port/include/rpport.h`, `port/game/rpport.c`); `port/ui/newchar.c`: a
+  character without U.EXE's screens (tests, `--new-avatar`).
 - Not ported: the other music drivers (Roland, CMS, Tandy, ...: the port plays AdLib), the
   graphics modes other than VGA. The parts in `U.EXE` and `END.EXE` are not recorded; the
   recording is the game's.

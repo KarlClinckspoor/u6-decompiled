@@ -8,8 +8,8 @@
  */
 #include "mcga.h"
 #include "vgadac.h"
-#include "../platform/plat.h"
-#include "../sys/dosmem.h"
+#include "plat.h"
+#include "dosmem.h"
 
 #include <string.h>
 

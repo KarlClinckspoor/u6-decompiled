@@ -1,5 +1,5 @@
 /* The AdLib music driver U6ADLIB.DRV rewritten in C, playing through an emulated OPL2
- * (Nuked OPL3, port/third_party/nuked-opl3, in its OPL2-compatible mode).
+ * (Nuked OPL3, runtime/third_party/nuked-opl3, in its OPL2-compatible mode).
  *
  * In DOS the driver is a small binary (LZW compressed in the game folder, 1662 bytes
  * unpacked) that U.EXE and GAME.EXE load and call through a far pointer whose offset
@@ -52,8 +52,8 @@
 #include <string.h>
 
 #include "dosmem.h"
-#include "../platform/plat.h"
-#include "../third_party/nuked-opl3/opl3.h"
+#include "plat.h"
+#include "nuked-opl3/opl3.h"
 
 /* the driver's segment, offsets 0000-01C5 (the jump table, the variables, the tables) */
 static uint8_t drv[0x400];

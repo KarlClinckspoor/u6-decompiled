@@ -5,10 +5,10 @@
  * This file is compiled as the port's own C (not with uport.h), so U's renamed names are
  * written out: U_LoadZFile is U's LoadZFile, and so on. */
 #include "urun.h"
-#include "../sys/dosfs.h"
-#include "../sys/dosmem.h"
+#include "dosfs.h"
+#include "dosmem.h"
 
-#include "../platform/plat.h"
+#include "plat.h"
 #include "../gfx/mcga.h"
 #include "../gfx/vgadac.h"
 #include "ugfx.h"

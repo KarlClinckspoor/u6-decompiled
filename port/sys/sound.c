@@ -33,7 +33,7 @@
  */
 #include "osi.h"
 #include "dosint.h"
-#include "../platform/plat.h"
+#include "plat.h"
 
 #define PIT_HZ 1193182u
 

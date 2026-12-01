@@ -25,7 +25,7 @@
 extern "C" {
 #endif
 
-/* The game's C is compiled with every struct packed (port/include/compat.h: #pragma
+/* The game's C is compiled with every struct packed (runtime/include/compat.h: #pragma
  * pack(1), Turbo C's byte alignment): these copies must be laid out the same way. */
 #pragma pack(push, 1)
 

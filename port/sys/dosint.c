@@ -2,7 +2,7 @@
 #include "dosint.h"
 #include "dosmem.h"
 #include "osi.h"
-#include "../platform/plat.h"
+#include "plat.h"
 #include "../gfx/vgadac.h"
 
 #include <errno.h>

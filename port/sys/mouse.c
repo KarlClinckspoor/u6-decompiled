@@ -30,7 +30,7 @@
 #include "osi.h"
 #include "dosmem.h"
 #include "../gfx/mcga.h"   /* GRDRV_0C, GRDRV_0F, GRDRV_30 */
-#include "../platform/plat.h"
+#include "plat.h"
 
 /* Exhume's replay.c (its hooks, portable.h: MOUSE, MBUTTONS and RECORDED) */
 void rp_mouse(void);

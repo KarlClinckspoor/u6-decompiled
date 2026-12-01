@@ -16,7 +16,7 @@
  * a "tMouse" at DS:0000 (C0M's data); the port's routines return 0 then. */
 #include "uosi.h"
 #include "ufar.h"
-#include "../../platform/plat.h"
+#include "plat.h"
 
 struct tMouse *pMouse;     /* D_459E */
 int16 nMouseSem;           /* D_45A0 0: the pointer is shown, -1: hidden */

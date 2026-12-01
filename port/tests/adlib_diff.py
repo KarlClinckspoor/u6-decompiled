@@ -20,6 +20,10 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_SP, UC_X
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = os.path.dirname(HERE)
+# the shared runtime (the runtime submodule): its headers, by name as the port includes them
+RT = os.path.join(os.path.dirname(PORT), 'runtime')
+RT_FLAGS = ['-I', os.path.join(RT, 'sys'), '-I', os.path.join(RT, 'platform'),
+            '-I', os.path.join(RT, 'third_party'), '-iquote', os.path.join(RT, 'include')]
 GAMEDATA = os.environ.get('U6_GAMEDATA', '/home/claude/gamedata')
 sys.path.insert(0, HERE)
 import u6lzw  # noqa: E402
@@ -127,10 +131,10 @@ class Port:
 
 def build(tmp):
     out = os.path.join(tmp, 'libadlib_test.so')
-    srcs = [os.path.join(PORT, 'sys', 'adlib.c'), os.path.join(PORT, 'sys', 'dosmem.c'),
-            os.path.join(HERE, 'adlib_shim.c')]
+    srcs = [os.path.join(PORT, 'sys', 'adlib.c'), os.path.join(RT, 'sys', 'dosmem.c'),
+            os.path.join(PORT, 'sys', 'rtgame.c'), os.path.join(HERE, 'adlib_shim.c')]
     subprocess.check_call([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Wextra', '-O1', '-shared',
-                           '-fPIC', '-o', out] + srcs)
+                           '-fPIC', '-o', out] + RT_FLAGS + srcs)
     return out
 
 

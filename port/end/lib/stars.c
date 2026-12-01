@@ -9,8 +9,8 @@
  * (The original's routines leave the stack unbalanced and return straight into the
  * timer's interrupt handler: that does not change what they draw.) */
 #include "end.h"
-#include "../../sys/dosmem.h"
-#include "../../platform/plat.h"
+#include "dosmem.h"
+#include "plat.h"
 
 /* a 16-bit LFSR (shr, xor 0B400h on a carry) */
 static uint16 lfsr(uint16 *seed)

@@ -44,6 +44,9 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CX, UC_X
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = os.path.dirname(HERE)
+# the shared runtime (the runtime submodule): dosmem.h, by name as the port includes it
+RT = os.path.join(os.path.dirname(PORT), 'runtime')
+RT_FLAGS = ['-I', os.path.join(RT, 'sys')]
 GAMEDATA = os.environ.get('U6_GAMEDATA', '/home/claude/gamedata')
 sys.path.insert(0, HERE)
 import u6lzw  # noqa: E402
@@ -107,7 +110,7 @@ def build_lib(tmp):
     srcs = [os.path.join(PORT, 'u', 'ugfx.c'), os.path.join(HERE, 'ugfx_shim.c')]
     cc = os.environ.get('CC', 'cc')
     subprocess.check_call([cc, '-std=c99', '-Wall', '-Wextra', '-Werror', '-O2', '-shared', '-fPIC',
-                           '-o', out] + srcs)
+                           '-o', out] + RT_FLAGS + srcs)
     return out
 
 

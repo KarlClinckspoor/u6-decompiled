@@ -22,7 +22,7 @@
  */
 #include "uosi.h"
 #include "ufar.h"
-#include "../../platform/plat.h"
+#include "plat.h"
 
 #define BASE 0x4612u
 #define END 0x49EAu

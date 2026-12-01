@@ -15,7 +15,7 @@
  * which records its result, and under replay gives the recorded one without calling it.
  */
 #include "osi.h"
-#include "../platform/plat.h"
+#include "plat.h"
 #include <stdlib.h>
 
 /* --feed SCRIPT (tests): tools/keyfeed.py's KEYFEED.COM (mode bios) in the port. SCRIPT is

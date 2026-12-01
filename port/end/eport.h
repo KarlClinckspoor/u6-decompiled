@@ -1,4 +1,4 @@
-/* Force-included (after port/include/compat.h) into every file of END.EXE's C (SRC_END,
+/* Force-included (after runtime/include/compat.h) into every file of END.EXE's C (SRC_END,
  * and port/end/lib) when they are compiled for the host.
  *
  * Like U.EXE's (port/u/uport.h): END's public names are renamed E_<name> (erename.h,

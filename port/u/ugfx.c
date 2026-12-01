@@ -8,7 +8,7 @@
  * when source and destination overlap. See docs/port/U_DRIVER.md.
  */
 #include "ugfx.h"
-#include "../sys/dosmem.h"
+#include "dosmem.h"
 
 #include <string.h>
 

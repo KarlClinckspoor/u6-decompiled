@@ -5,7 +5,7 @@
  * the game's state and the recording are the same with or without it. */
 #include "video.h"
 #include "osi.h"
-#include "../platform/plat.h"
+#include "plat.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -18,7 +18,7 @@ extern "C" {
  * outportb and inportb: the game's stand-in for Borland's dos.h. The byte view of REGS
  * aliases the word view as on the 8086 (al = low byte of ax): the host must be little
  * endian. */
-#include "../include/dos.h"
+#include "dos.h"      /* the runtime's stand-in for Borland's (runtime/include) */
 
 int intdosx(union REGS *inregs, union REGS *outregs, struct SREGS *segregs);
 
@@ -28,7 +28,7 @@ int intdosx(union REGS *inregs, union REGS *outregs, struct SREGS *segregs);
 #define DOS_NORETURN
 #endif
 
-/* execl (declared by port/include/process.h): the port cannot start END.EXE or
+/* execl (declared by runtime/include/process.h): the port cannot start END.EXE or
  * ULTIMA6.EXE. It logs the request, calls the exec handler if one is set (which may end
  * the program, or start another one), and then fails as DOS would for a missing program:
  * returns -1 (errno ENOENT). Both callers in main.c retry forever, so later calls pump the
@@ -44,7 +44,7 @@ void dos_set_exec_handler(dos_exec_handler handler);
 
 /* Ends the process from port/sys (OSI_delay's and execl's endless loops): silences the
  * speaker, shuts the platform down, exit(code). The game's own exit is port_exit
- * (port/include/compat.h), defined by port/sys/portmain.c. */
+ * (runtime/include/compat.h), defined by port/sys/portmain.c. */
 void dos_exit(int code) DOS_NORETURN;
 /* If set (portmain: port_exit), dos_exit calls it instead, so that a recording is
  * flushed; it must not return. */

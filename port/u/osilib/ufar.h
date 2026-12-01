@@ -9,7 +9,7 @@
 #define UFAR_H
 
 #include <stdint.h>
-#include "../../sys/dosmem.h"
+#include "dosmem.h"
 
 /* the byte at segment:offset */
 static inline uint8_t *u_pix(uint16_t seg, uint16_t off)

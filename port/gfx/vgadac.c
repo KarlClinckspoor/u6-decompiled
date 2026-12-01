@@ -1,6 +1,6 @@
 /* replaces nothing: the VGA DAC's palette registers (vgadac.h). */
 #include "vgadac.h"
-#include "../platform/plat.h"
+#include "plat.h"
 
 uint8_t vga_palette[768];
 static unsigned write_pos, read_pos;

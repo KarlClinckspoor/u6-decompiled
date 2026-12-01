@@ -3,8 +3,8 @@
  * Built and run by run_osilib_tests.sh; POSIX host (temporary folders, fork). */
 #define _POSIX_C_SOURCE 200809L
 #include "../sys/osi.h"
-#include "../sys/dosfs.h"
-#include "../sys/dosmem.h"
+#include "dosfs.h"
+#include "dosmem.h"
 #include "../sys/dosint.h"
 #include "../gfx/vgadac.h"
 

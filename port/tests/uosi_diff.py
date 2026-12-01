@@ -178,9 +178,14 @@ def driver_image():
 
 OSILIB_C = ['surface.c', 'text.c', 'draw.c', 'mouse.c', 'video.c', 'fade.c', 'dissolve.c',
             'load.c', 'osifile.c', 'osigame.c', 'timer.c', 'conio.c']
-PLAIN_C = ['u/ugfx.c', 'sys/dosmem.c', 'sys/dosfs.c', 'sys/osi.c', 'sys/lzw.c', 'sys/timer.c',
+PLAIN_C = ['u/ugfx.c', '../runtime/sys/dosmem.c', '../runtime/sys/dosfs.c', 'sys/rtgame.c',
+           'sys/osi.c', 'sys/lzw.c', 'sys/timer.c',
            'sys/dosint.c', 'gfx/vgadac.c', 'replay/replay.c', 'tests/osi_stubs.c',
            'tests/uosi_shim.c']
+# the shared runtime (the runtime submodule): its headers, by name as the port includes them
+RT = os.path.join(ROOT, 'runtime')
+RT_HOST_FLAGS = ['-I', os.path.join(RT, 'sys'), '-I', os.path.join(RT, 'platform'),
+                 '-iquote', os.path.join(RT, 'include')]
 
 
 def build_lib(tmp):
@@ -193,19 +198,20 @@ def build_lib(tmp):
         o = os.path.join(tmp, 'u_' + f + '.o')
         subprocess.check_call([cc, '-std=gnu89', '-fsigned-char', '-fwrapv', '-fno-strict-aliasing',
                                '-O1', '-g', '-fPIC', '-w',
-                               '-include', os.path.join(PORT, 'include', 'compat.h'),
+                               '-include', os.path.join(RT, 'include', 'compat.h'),
                                '-include', os.path.join(PORT, 'u', 'uport.h'),
                                '-I', os.path.join(ROOT, 'SRC_U'), '-I', os.path.join(PORT, 'u'),
-                               '-I', os.path.join(PORT, 'include'), '-I', os.path.join(PORT, 'sys'),
-                               '-I', os.path.join(PORT, 'platform'),
+                               '-I', os.path.join(PORT, 'include'), '-I', os.path.join(RT, 'include'),
+                               '-I', os.path.join(PORT, 'sys'),
+                               '-I', os.path.join(RT, 'sys'), '-I', os.path.join(RT, 'platform'),
                                '-I', os.path.join(ROOT, 'exhume', 'runtime', 'include'),
                                '-c', os.path.join(PORT, 'u', 'osilib', f), '-o', o])
         objs.append(o)
     for f in PLAIN_C:
         o = os.path.join(tmp, f.replace('/', '_') + '.o')
         subprocess.check_call([cc, '-std=c99', '-O1', '-g', '-fPIC', '-fsigned-char', '-fwrapv', '-w',
-                               '-D_POSIX_C_SOURCE=200809L', '-D_DEFAULT_SOURCE',
-                               '-c', os.path.join(PORT, f), '-o', o])
+                               '-D_POSIX_C_SOURCE=200809L', '-D_DEFAULT_SOURCE'] + RT_HOST_FLAGS +
+                              ['-c', os.path.join(PORT, f), '-o', o])
         objs.append(o)
     out = os.path.join(tmp, 'libuosi_test.so')
     subprocess.check_call([cc, '-shared', '-o', out] + objs + ['-lm'])

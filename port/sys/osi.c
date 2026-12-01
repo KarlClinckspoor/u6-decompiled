@@ -19,7 +19,7 @@
 #include "dosfs.h"
 #include "dosint.h"
 #include "dosmem.h"
-#include "../platform/plat.h"
+#include "plat.h"
 
 #include <stdlib.h>
 
