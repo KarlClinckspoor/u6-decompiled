@@ -177,6 +177,9 @@ for the project.
 [docs/GAME_MECHANICS.md](docs/GAME_MECHANICS.md) describes, from the code and the game's
 conversation scripts, how conversations, time, quest progression, character stats and combat
 work: formulas, tables and the functions that implement them.
+[docs/NUVIE_DEVIATIONS.md](docs/NUVIE_DEVIATIONS.md) compares that with Nuvie (standalone and
+in ScummVM): where it plays differently from the original, from loot rolls to spell resistance,
+rest and moongates.
 
 ## Lessons learned
 
