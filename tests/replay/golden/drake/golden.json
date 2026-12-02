@@ -2,7 +2,7 @@
  "format": 1,
  "session": "drake",
  "recording": {
-  "path": "tests\\replay\\drake.rec",
+  "path": "tests/replay/drake.rec",
   "sha256": "08dbe930c6c6ce544b6eda8ef4fb858d0cf443d5df2b20f5801c1012d520a5a2"
  },
  "cfg": null,
@@ -95,7 +95,7 @@
    "SAVEGAME/OBJLIST": "22da783000187f0b07553b0e1fe4bff1edf8bb347f022ecfc89badb73fbeb9a6"
   }
  },
- "segslots_sha256": "8d0f711a1258288806068879191c7d76903b03b94f86dfb689d625f96dedd7c9",
+ "segslots_sha256": "b52b03b8c93e51a4b978d34d533b4b86046c145fb2df360ffceed63267d776f8",
  "saves_changed": [
   "SAVEGAME/OBJBLKDC",
   "SAVEGAME/OBJBLKDD",

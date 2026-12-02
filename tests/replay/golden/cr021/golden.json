@@ -2,7 +2,7 @@
  "format": 1,
  "session": "cr021",
  "recording": {
-  "path": "tests\\replay\\cr021.rec",
+  "path": "tests/replay/cr021.rec",
   "sha256": "7a1dc09189c26a3125a885b706fc196e72547d538084dbdfb3bb8296f207dadf"
  },
  "cfg": null,
@@ -94,7 +94,7 @@
    "SAVEGAME/OBJLIST": "86fee066e26a26b260cc67d6d17031ce61e956ef28aa3ae00de7369c64c79f46"
   }
  },
- "segslots_sha256": "8d0f711a1258288806068879191c7d76903b03b94f86dfb689d625f96dedd7c9",
+ "segslots_sha256": "b52b03b8c93e51a4b978d34d533b4b86046c145fb2df360ffceed63267d776f8",
  "saves_changed": [],
  "checkpoints": [
   {"i":0,"ck":[3,32768,41,0],"secs":{"DATA":"c4be0594e7e1e364","BSS":"dda292d5b08ee72d","STAK":"3346a0d3f9b3a626","RAND":"5e7ee403e0204209","CNTS":"cbc0ebb73b8fcfcc","PAL":"fc90cc6dbde3bd7f","SCRN":"9fcd3d6777274b88"}},

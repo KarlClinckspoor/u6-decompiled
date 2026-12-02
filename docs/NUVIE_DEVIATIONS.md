@@ -392,7 +392,9 @@ Every spell script and spell helper is the same in standalone Nuvie, apart from 
 
 ## Where Nuvie fixes an original bug
 
-These follow [FINDINGS.md](../FINDINGS.md) rather than the original's behaviour:
+These follow [FINDINGS.md](../FINDINGS.md) rather than the original's behaviour. The native port
+has all five as fixes, off by default ([port/FIXES.md](port/FIXES.md): `pickpocket-karma`,
+`fishing-water`, `explosion-area`, `egg-modes`, `submission-amulet`):
 * Pickpocket's karma loss is clamped (the original subtracts 5 without a clamp and can wrap).
 * Fishing tests the four orthogonal neighbours for water (the original tests the diagonals).
 * The powder keg blast is 5×5 (the original's area is off by a row).

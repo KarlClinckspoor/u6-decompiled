@@ -2,7 +2,7 @@
  "format": 1,
  "session": "setup",
  "recording": {
-  "path": "tests\\replay\\setup.rec",
+  "path": "tests/replay/setup.rec",
   "sha256": "c6caf5252edc792390672085c530587bf5faa6db49c66571c9954684746b5662"
  },
  "cfg": null,
@@ -95,7 +95,7 @@
    "SAVEGAME/OBJLIST": "4a021d9a99eb1549e06b6c77e3b278940bbcb5d45e2d692176037bc4942d350d"
   }
  },
- "segslots_sha256": "8d0f711a1258288806068879191c7d76903b03b94f86dfb689d625f96dedd7c9",
+ "segslots_sha256": "b52b03b8c93e51a4b978d34d533b4b86046c145fb2df360ffceed63267d776f8",
  "saves_changed": [
   "SAVEGAME/OBJBLKGB",
   "SAVEGAME/OBJBLKHB",

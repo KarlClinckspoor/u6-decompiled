@@ -127,7 +127,7 @@ The ports should not repeat it. The proposal:
   prototypes), its `rpgame.h` and `rpport.h`, its sessions and goldens.
 
 The first step is to move Ultima VI's port to that split without changing a byte of its
-behaviour: its 51 goldens prove it. Then Savage Empire is the second user of the runtime, and
+behaviour: its 55 goldens prove it. Then Savage Empire is the second user of the runtime, and
 Martian Dreams the third. Where to keep the runtime (here, in Exhume, or in a repository of its
 own) is a decision to make before starting.
 

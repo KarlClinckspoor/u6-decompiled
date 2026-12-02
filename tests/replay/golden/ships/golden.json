@@ -2,7 +2,7 @@
  "format": 1,
  "session": "ships",
  "recording": {
-  "path": "tests\\replay\\ships.rec",
+  "path": "tests/replay/ships.rec",
   "sha256": "ed1b7e675e55075b80fbff78b8a8a9ff3b436f182f6375a2d4b96a1322317fdd"
  },
  "cfg": null,
@@ -95,7 +95,7 @@
    "SAVEGAME/OBJLIST": "5625c7cda6cdf1cd766314228a51162be9dbf5d4a36878fa8b717a76c5ff7324"
   }
  },
- "segslots_sha256": "8d0f711a1258288806068879191c7d76903b03b94f86dfb689d625f96dedd7c9",
+ "segslots_sha256": "b52b03b8c93e51a4b978d34d533b4b86046c145fb2df360ffceed63267d776f8",
  "saves_changed": [],
  "checkpoints": [
   {"i":0,"ck":[3,32768,41,0],"secs":{"DATA":"c4be0594e7e1e364","BSS":"dda292d5b08ee72d","STAK":"3346a0d3f9b3a626","RAND":"5e7ee403e0204209","CNTS":"cbc0ebb73b8fcfcc","PAL":"fc90cc6dbde3bd7f","SCRN":"9fcd3d6777274b88"}},

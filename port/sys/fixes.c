@@ -22,6 +22,11 @@ const RtFlag rt_flags[FLAG_COUNT] = {
 	{"seance-look", "CR-018", "\"look\" in a Seance describes the dead person (it ran another NPC's script)"},
 	{"cache-rebuild", "CR-019", "objects just across a region boundary are seen at once (doors, chests, blocking)"},
 	{"drop-stack", "CR-022", "dropping part of a stack takes from that stack (a lit torch went out)"},
+	{"fishing-water", "CR-057", "fishing finds water on any side (only the north-west and south-east corners counted)"},
+	/* "---": a fault of FINDINGS.md without a finding number; never "" (rtfixes.c's cr-NNN lookup reads cr + 3) */
+	{"explosion-area", "---","an explosion reaches kegs and doors 2 rows south too, a 5x5 area (it was 5x4)"},
+	{"egg-modes", "CR-047", "each kind of creature an egg hatches keeps its own behaviour (all took the first kind's)"},
+	{"submission-amulet", "---","the Amulet of Submission calms gargoyles whoever in the party carries it (only the Avatar's counted)"},
 	{"moonstone-guard", "", "asks before a moonstone is buried (its moongates lead there from then on)"},
 	{"grouped-finds", "", "searching a body or a container lists identical items once: \"throwing axes (8x)\""},
 	{"choose-get", "", "Get on a tile with several objects: the arrow keys choose which, Enter takes it"},

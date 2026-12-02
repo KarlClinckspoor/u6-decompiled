@@ -2197,7 +2197,12 @@ c_2237:
 
 	/*(note: y + 2 is excluded: a 5x4 area)*/
 	for(i = x - 2; i <= x + 2; i ++) {
+#ifndef __TURBOC__
+		/*fix (FINDINGS.md, AfterExplosion): the row y + 2 too, a 5x5 area around the blast*/
+		for(j = y - 2; j < y + 2 + (U6_FIX(FIX_EXPLOSION_AREA)? 1: 0); j ++) {
+#else
 		for(j = y - 2; j < y + 2; j ++) {
+#endif
 			/*detonate other kegs*/
 			objNum = FindTypeAt(i, j, MapZ, OBJ_POWDER_KEG);
 			if(objNum >= 0) {
@@ -2776,7 +2781,13 @@ uint16 ShrineY[] = {0x108,0x170,0x394,0x02C,0x064,0x33C,0x000,0x360};
 				continue;
 			/*bug: "actorY + i - 1" should be "actorY + j - 1", so only
 			the two diagonal neighbours are actually tested*/
+#ifndef __TURBOC__
+			/*fix (CR-057): all eight neighbours, as meant (only the north-west and south-east
+			  corners and the actor's own tile were tested)*/
+			if(IsTerrainWet(GetTileAtXYZ(actorX + i - 1, actorY + (U6_FIX(FIX_FISHING_WATER)? j: i) - 1, MapZ))) {
+#else
 			if(IsTerrainWet(GetTileAtXYZ(actorX + i - 1, actorY + i - 1, MapZ))) {
+#endif
 				if(!CaughtFish && OSI_rand(0, 4) == 0) {
 					STAT_ComputeWeights(actor);
 					if(STREN[actor] * 20 < WeightInven + WeightEquip + 5) {

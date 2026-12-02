@@ -302,7 +302,12 @@ static /*C_2E2D_0088*/mkRandom(int16 val) {
 			break;
 		}
 		/*NB: always tests the avatar (object 1), once per party member*/
+#ifndef __TURBOC__
+		/*fix (FINDINGS.md, EGG_hatches): each member's own inventory*/
+		if(FindInvType(U6_FIX(FIX_SUBMISSION_AMULET)? Party[i]: 1, OBJ_AMULET_OF_SUBMISSION, -1) >= 0)
+#else
 		if(FindInvType(1, OBJ_AMULET_OF_SUBMISSION, -1) >= 0)
+#endif
 			forceGarglGraze = 1;
 	}
 	/* */
@@ -322,6 +327,12 @@ static /*C_2E2D_0088*/mkRandom(int16 val) {
 					typParam |= 0x8000;
 				/*Quantity of embryo: number of monsters in party*/
 				numMonsters = GetQuan(embryo_objNum);
+#ifndef __TURBOC__
+				/*fix (CR-047): each embryo's own combat mode (the first embryo's was kept for
+				  all the others)*/
+				if(U6_FIX(FIX_EGG_MODES))
+					npcMod = AI_MOTIONLESS;
+#endif
 				if(GetQuan(egg_objNum) != 100)
 					numMonsters = OSI_rand(1, numMonsters);
 				if(objTyp == OBJ_SILVER_SERPENT)

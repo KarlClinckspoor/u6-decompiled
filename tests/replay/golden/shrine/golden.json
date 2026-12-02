@@ -2,7 +2,7 @@
  "format": 1,
  "session": "shrine",
  "recording": {
-  "path": "tests\\replay\\shrine.rec",
+  "path": "tests/replay/shrine.rec",
   "sha256": "035417ad54e922913d0923046d828b85d9a0e5347d2d60746ba7e8d4e678aeb9"
  },
  "cfg": null,
@@ -95,7 +95,7 @@
    "SAVEGAME/OBJLIST": "5e162e346b0bd312785f8649fc32998d78cbfcc9994528f7ad1837890c926966"
   }
  },
- "segslots_sha256": "8d0f711a1258288806068879191c7d76903b03b94f86dfb689d625f96dedd7c9",
+ "segslots_sha256": "b52b03b8c93e51a4b978d34d533b4b86046c145fb2df360ffceed63267d776f8",
  "saves_changed": [
   "SAVEGAME/OBJBLKCC",
   "SAVEGAME/OBJBLKCD",

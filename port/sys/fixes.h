@@ -33,6 +33,11 @@ enum {
 	FIX_SEANCE_LOOK,        /* CR-018 */
 	FIX_CACHE_REBUILD,      /* CR-019 */
 	FIX_DROP_STACK,         /* CR-022 */
+	/* smaller findings that Nuvie fixes too (docs/NUVIE_DEVIATIONS.md, section 8) */
+	FIX_FISHING_WATER,      /* CR-057 */
+	FIX_EXPLOSION_AREA,     /* FINDINGS.md, AfterExplosion */
+	FIX_EGG_MODES,          /* CR-047 */
+	FIX_SUBMISSION_AMULET,  /* FINDINGS.md, EGG_hatches */
 	FIX_COUNT,
 	/* the enhancements: changes to what the original does by design (--enhance, enhance= in
 	 * u6port.cfg), off by default like the fixes, recorded and replayed the same way */

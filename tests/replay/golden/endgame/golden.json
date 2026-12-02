@@ -2,7 +2,7 @@
  "format": 1,
  "session": "endgame",
  "recording": {
-  "path": "tests\\replay\\endgame.rec",
+  "path": "tests/replay/endgame.rec",
   "sha256": "44054974529b5613b0aaf66efe505b383a41239f9ef7cbe35ae0fe06f3886fa7"
  },
  "cfg": null,
@@ -95,7 +95,7 @@
    "SAVEGAME/OBJLIST": "14ad2d22a8911a17ae447dfadca7502f3187fdbf4656bc4d936f540b0830113c"
   }
  },
- "segslots_sha256": "8d0f711a1258288806068879191c7d76903b03b94f86dfb689d625f96dedd7c9",
+ "segslots_sha256": "b52b03b8c93e51a4b978d34d533b4b86046c145fb2df360ffceed63267d776f8",
  "saves_changed": [],
  "checkpoints": [
   {"i":0,"ck":[3,32768,41,0],"secs":{"DATA":"c4be0594e7e1e364","BSS":"dda292d5b08ee72d","STAK":"3346a0d3f9b3a626","RAND":"5e7ee403e0204209","CNTS":"cbc0ebb73b8fcfcc","PAL":"fc90cc6dbde3bd7f","SCRN":"9fcd3d6777274b88"}},

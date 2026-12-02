@@ -79,7 +79,7 @@ tick count reaches no decision of the game.
 
 ### 2.5 Sessions
 
-51 sessions (`tests/replay/sessions.toml`), each a key script recorded in DOS: walking,
+55 sessions (`tests/replay/sessions.toml`), each a key script recorded in DOS: walking,
 combat, conversation, spells, shops, ships, the balloon, the dungeon, dusk and dawn, camping,
 saving and reloading, the endgame, and one for each fault the code review found. One long
 run plays for 2,079 checkpoints.
@@ -104,7 +104,7 @@ The game is not in the repository. CI fetches an age-encrypted bundle (the game,
 the character) from a private repository with a read-only deploy key, then:
 - builds the port on Ubuntu (gcc, clang) and macOS;
 - runs the gate in DOSBox-X;
-- verifies all 51 sessions against their goldens on Linux gcc, Linux clang, macOS, Windows
+- verifies all 55 sessions against their goldens on Linux gcc, Linux clang, macOS, Windows
   gcc and Windows clang.
 
 Locally, a pre-push hook runs the gate and three sessions in about two minutes.
@@ -215,7 +215,7 @@ good as a DOS recording.
 
 The code review found faults in the original (`docs/CODE_REVIEW.md`). The port fixes the
 serious ones, each **off by default** (`U6_FIX(f)`, under `#ifndef __TURBOC__`): off, the port
-plays exactly as DOS, and all 51 sessions prove it. Each fix is tested by replaying DOS's
+plays exactly as DOS, and all 55 sessions prove it. Each fix is tested by replaying DOS's
 recordings with it on: the sessions that never reach the fault stay identical to DOS, and the
 session written for the fault shows the corrected behaviour. A player turns fixes on in the
 settings screen (F11).

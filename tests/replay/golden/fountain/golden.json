@@ -2,7 +2,7 @@
  "format": 1,
  "session": "fountain",
  "recording": {
-  "path": "tests\\replay\\fountain.rec",
+  "path": "tests/replay/fountain.rec",
   "sha256": "695e3663be164432fe6188b574b55e8f9b180d3ab91964d04bc1066f7a0ffe4b"
  },
  "cfg": null,
@@ -94,7 +94,7 @@
    "SAVEGAME/OBJLIST": "dbc02053aaa9fe8aff4a1e078ef24ea7c11f47953e0f9af3e6b1fc5efc559b21"
   }
  },
- "segslots_sha256": "8d0f711a1258288806068879191c7d76903b03b94f86dfb689d625f96dedd7c9",
+ "segslots_sha256": "b52b03b8c93e51a4b978d34d533b4b86046c145fb2df360ffceed63267d776f8",
  "saves_changed": [],
  "checkpoints": [
   {"i":0,"ck":[3,32768,41,0],"secs":{"DATA":"c4be0594e7e1e364","BSS":"dda292d5b08ee72d","STAK":"3346a0d3f9b3a626","RAND":"5e7ee403e0204209","CNTS":"cbc0ebb73b8fcfcc","PAL":"fc90cc6dbde3bd7f","SCRN":"9fcd3d6777274b88"}},

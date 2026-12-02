@@ -1,7 +1,8 @@
 # Fixes of the original game's faults
 
 The native port can correct the faults of the original program that the code review rated
-critical or high (docs/CODE_REVIEW.md, sections 5.1 and 5.2). Every fix is **off by default**: off, the port plays
+critical or high (docs/CODE_REVIEW.md, sections 5.1 and 5.2), and the smaller ones that Nuvie
+corrects too (docs/NUVIE_DEVIATIONS.md, section 8). Every fix is **off by default**: off, the port plays
 exactly as DOS does, and that is what the replay tests prove. A player turns them on all at once:
 
     u6 --fixes all                 # this session
@@ -44,6 +45,14 @@ saved choice differs from the running session's says "On, next start" or "Off, n
 | `seance-look` | CR-018 | "look" during a Seance runs the dead person's script from the previous conversation's description offset, which belongs to another NPC ("You see us"). | "look" gives the dead person's own description. |
 | `cache-rebuild` | CR-019 | After the window of loaded regions shifts, the object cache is rebuilt only when the area's origin moves. For a few steps the objects just across the boundary are not seen: no blocking, look, get or use there. | The cache is rebuilt when new objects come in. |
 | `drop-stack` | CR-022 | Dropping or giving part of a stack takes the items from the first stack of that type, not the one chosen: with a lit torch carried, dropping 2 torches from the stack puts the lit one out (it becomes a fresh torch). | The items come from the stack chosen. |
+| `fishing-water` | CR-057 | The fishing pole looks for water only at the north-west and south-east corners (and under the Avatar): with the water only to the east, as at (309, 374) in Lord British's castle, "You need to stand next to water." | Water on any of the eight sides counts, as the code meant. |
+| `explosion-area` | — | The powder kegs an explosion sets off and the doors it blows open are looked for in a 5×4 area, from 2 rows north to 1 row south: a keg 2 rows south of a blast stays. | A 5×5 area. |
+| `egg-modes` | CR-047 | Every creature an egg hatches takes the combat mode of its first kind: an egg of a rat that stays put and wolves meant to attack hatches wolves that stay put too. | Each kind keeps the mode its egg gives it. |
+| `submission-amulet` | — | The Amulet of Submission makes hatched gargoyles graze only if the Avatar carries it: a companion's does nothing. | It counts whoever in the party carries it. |
+
+The last four are the original faults that Nuvie corrects too (docs/NUVIE_DEVIATIONS.md, section 8;
+the fifth there, Pickpocket's karma, is `pickpocket-karma`). `explosion-area` and
+`submission-amulet` are in FINDINGS.md without a finding number (`---` in `--fixes list`).
 
 **Potions and moonstones in the vortex cube.** The cube's test reads each item's frame, never its
 type. A potion's frame is its colour and a moonstone's is its phase, frame for frame (sessions
@@ -143,6 +152,10 @@ The sites, as SRC has them (search for `fix (CR-`):
 | CR-018 | talkdr.c, the start of a conversation (the Seance case) |
 | CR-019 | object.c, LoadNewRegions sets FixRegionsLoaded; map.c, MAP_BuildArea (FixRebuildCache) |
 | CR-022 | object.c, FixTakeFrom; objcmd.c, CmdDrop (three) and CmdMove (FIX_TAKE) |
+| CR-057 | objcmd.c, UseFishingPole |
+| explosion-area | objcmd.c, AfterExplosion |
+| CR-047 | egg.c, EGG_hatches (the embryo loop) |
+| submission-amulet | egg.c, EGG_hatches (the party loop) |
 
 ## How they are tested
 
@@ -155,6 +168,10 @@ lists them.
     saved games. With the nine critical fixes, in all four builds (Linux and Windows, gcc and
     clang).
   - With the ten high fixes added (2026-11-28): all 50 sessions in all four builds.
+  - With the four Nuvie fixes added (2026-12-01): the four new sessions (fishing, explosion,
+    eggmodes, amulet) identical to DOS in win-gcc with the fixes off, each going its own way
+    with its fix on (below); all goldens made again (`golden/segslots.json` gained the fishing
+    pole tile's 10 driver slots), all 55 sessions verified in win-gcc and win-clang.
 - **On (`rp.py port-check --rec R --session S --fixes all`):** the port replays the DOS
   recording with every fix on.
   - The 25 sessions that reach none of the faults (the five Phase 3 sessions among them) are
@@ -182,5 +199,9 @@ lists them.
 | cr017 | Active stays 3 past the party | Active 3 to 2 |
 | cr018 | "You see us" (Dupre's script) | "You see a rotund man in monk's robes." |
 | cr022 | the lit torch goes out; the stack 4 to 3 | the stack 4 to 2; the lit torch stays |
+| fishing | "You need to stand next to water." three times | "Didn't get a fish.", "Got it!" (a fish in the pack), then "Didn't get a fish." (one fish an hour) |
+| explosion | keg A blows up; keg B, 2 rows south of it, stays | keg B blows up with it |
+| eggmodes | `NPCMode` of the rat and both wolves (E0h to E2h) 0Eh, all stay put | the wolves 08h (assault) |
+| amulet | the two gargoyles (E0h, E1h) 08h, they attack | 0Ch (graze) |
 
 The scratch checks that read those values from the dumps are described in the session comments.

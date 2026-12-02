@@ -2,7 +2,7 @@
  "format": 1,
  "session": "balloon",
  "recording": {
-  "path": "tests\\replay\\balloon.rec",
+  "path": "tests/replay/balloon.rec",
   "sha256": "97b1d531292f01873af5f0a39235e37d024922e0bb2a92e2fa0d1401e4277ad0"
  },
  "cfg": null,
@@ -95,7 +95,7 @@
    "SAVEGAME/OBJLIST": "ccd72b79e4a3ccfdbecbfb6eb50f680ca27c6e344165b7dcd2542819ea6600f2"
   }
  },
- "segslots_sha256": "8d0f711a1258288806068879191c7d76903b03b94f86dfb689d625f96dedd7c9",
+ "segslots_sha256": "b52b03b8c93e51a4b978d34d533b4b86046c145fb2df360ffceed63267d776f8",
  "saves_changed": [],
  "checkpoints": [
   {"i":0,"ck":[3,32768,41,0],"secs":{"DATA":"c4be0594e7e1e364","BSS":"dda292d5b08ee72d","STAK":"3346a0d3f9b3a626","RAND":"5e7ee403e0204209","CNTS":"cbc0ebb73b8fcfcc","PAL":"fc90cc6dbde3bd7f","SCRN":"9fcd3d6777274b88"}},

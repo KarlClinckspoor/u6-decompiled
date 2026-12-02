@@ -416,6 +416,46 @@ feed = 40
 setup = ["teleport 309 379 0", "give avatar 0x5A 5"]
 keys = "u tab right right enter space d right right enter 2 enter down enter space space"
 
+# The fishing pole tests only two diagonals (docs/CODE_REVIEW.md, CR-057; Nuvie fixes it,
+# docs/NUVIE_DEVIATIONS.md): UseFishingPole reads (x + i - 1, y + i - 1), so of the eight
+# neighbours only the north-west and south-east corners count (and the Avatar's own tile). At
+# (309, 374) in the castle the water is only to the east: "You need to stand next to water."
+# With fishing-water a catch is rolled (1 in 5, one fish an hour): no, a fish, no. A pole west
+# of the Avatar, used three times
+[fishing]
+feed = 40
+setup = ["teleport 309 374 0", "place 0x108 308 374 0"]
+keys = "u left space u left space u left space"
+
+# An explosion's 5x4 area (FINDINGS.md, AfterExplosion; Nuvie fixes it, docs/NUVIE_DEVIATIONS.md):
+# the kegs and doors an explosion sets off or blows open are looked for from y - 2 to y + 1, so a
+# keg two rows south of the blast stays. South of Lord British's castle: keg A south of the
+# Avatar at (300, 381), keg B at (300, 383). Light A (Use, south), step west four times, wait.
+# With explosion-area, B goes up with A
+[explosion]
+feed = 40
+setup = ["teleport 300 380 0", "place 0xDF 300 381 0", "place 0xDF 300 383 0"]
+keys = "u down space left left left left space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# An egg's later embryos take the first one's combat mode (docs/CODE_REVIEW.md, CR-047; FINDINGS.md):
+# EGG_hatches takes npcMod from the first embryo with a non-zero quality and never resets it. An
+# egg (chance 100) at (319, 380), 10 tiles east of the party, hatches as the area loads: a giant
+# rat that stays put (quality 0Eh, AI_IMMOBILE), then two wolves meant to attack (quality 8,
+# AI_ASSAULT). In DOS the wolves stay put too; with egg-modes they come for the party
+[eggmodes]
+feed = 40
+setup = ["teleport 309 380 0", "place 0x14F 319 380 0 100 0", "put 0x156 1 0x0E", "put 0x15F 2 8"]
+keys = "space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# The Amulet of Submission is looked for only on the Avatar (FINDINGS.md, EGG_hatches; Nuvie fixes
+# it, docs/NUVIE_DEVIATIONS.md): the party loop tests object 1 once per member. Dupre carries the
+# amulet; an egg (chance 100) at (319, 380) hatches two gargoyles meant to attack (quality 8). In
+# DOS they attack; with submission-amulet they graze (AI_GRAZE), as when the Avatar wears it
+[amulet]
+feed = 40
+setup = ["teleport 309 380 0", "give dupre 0x4C", "place 0x14F 319 380 0 100 0", "put 0x16B 2 8"]
+keys = "space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
 # The AI picks a bow or crossbow without ammunition (docs/CODE_REVIEW.md, CR-013): at the shrine
 # of [shrine], Shamino's sword unreadied and a crossbow readied, with no bolts; Iolo keeps his
 # crossbow and 144 bolts. Passes in combat: __PickWeapon takes the crossbow (damage 12, range
