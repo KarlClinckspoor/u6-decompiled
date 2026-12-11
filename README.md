@@ -144,6 +144,7 @@ for the project.
 [docs/MECHANICS.md](docs/MECHANICS.md) describes, from the code and the game's
 conversation scripts, how conversations, time, quest progression, character stats and combat
 work: formulas, tables and the functions that implement them.
+[docs/ENGINE.md](docs/ENGINE.md) describes the program itself: build, boot, main loop and timing, memory, world storage, drawing, input, sound, files and saving, conversations, AI and the random numbers.
 
 ## Lessons learned
 
