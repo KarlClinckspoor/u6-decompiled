@@ -979,11 +979,217 @@ What the repository shows:
   transfer a character (`SRC_U/transfer.c`, [../SRC_U/DECOMP.md](../SRC_U/DECOMP.md)). Nothing
   in `GAME.EXE`'s code refers to the earlier engines. Ultima VI's single object list with
   sorted map objects, the 11x11 view and the conversation bytecode have no counterpart in this
-  repository to compare with.
+  repository to compare with; section 17 compares them with the Ultima V decompilation.
 
 ---
 
-## 17. Open questions / unverified
+## 17. Changes since Ultima V
+
+How `GAME.EXE` and its two companion programs differ, as software, from Ultima V, checked
+against the Ultima V decompilation (the u5d repository). Each line cites the Ultima V side
+first and this repository second: `u5d ENGINE "Section"` and `u5d MECHANICS "Section"` are
+that repository's `docs/ENGINE.md` and `docs/MECHANICS.md`, `u5d src/file` its code; sections
+given by number are in this document.
+**New** is added, **Kept** is unchanged, **Changed** is kept in another form, **Gone** is
+removed. Nothing here was checked in either running program. What the player sees change is
+in [MECHANICS.md](MECHANICS.md) "Changes since Ultima V".
+
+In short: Ultima VI was written anew **(inferred)** with another compiler, another memory model and its own support
+library, and its world became one map of shared objects; the formulas and tables it shares
+with Ultima V are listed at the end.
+
+### Platform and toolchain
+
+- **Changed** the compilers: Ultima V is MSC 5.1 and 5.0 plus MASM, linked by Phoenix
+  PLINK86plus (u5d ENGINE "Compilers and linker"); `GAME.EXE` is Turbo C 2.0 plus MASM/TASM,
+  linked by TLINK and EXEPACKed (section 1 "Build chain").
+- **Changed** the memory model: Ultima V is in effect small, one code and one data segment,
+  near calls (u5d ENGINE "At a glance"); `GAME.EXE` is medium, far code and near data
+  (`SRC/MAKEFILE`, section 1).
+- **Kept** the Pascal calling convention for the game proper: `/Gc` in Ultima V (u5d ENGINE
+  "At a glance"), `tcc -p` for `GAME.EXE`; `U.EXE` and `END.EXE` are cdecl (section 1).
+- **Changed** the support code: Ultima V's low-level routines are its own assembly modules in
+  the resident segment next to the Microsoft C runtime (u5d ENGINE "The resident code, in
+  address order"); Ultima VI links Origin's OSI library for files, keyboard, LZW, mouse,
+  timer, random numbers and speaker (`SRC/OSILIB/`, section 16).
+
+### Program structure and size
+
+- **Changed** one program into four: Ultima V is `ULTIMA.EXE` with the introduction,
+  character creation and ending as overlays (INTRO, FONT, ENDGAME; u5d ENGINE "Overlays");
+  Ultima VI chains `ULTIMA6.EXE`, `U.EXE`, `GAME.EXE` and `END.EXE` with `execl`, passing the
+  configuration on the command line (section 1 "The programs and how they chain").
+- **Changed** the size: 690 matched functions in Ultima V (u5d `docs/progress.json`); 525 in
+  `GAME.EXE`, 151 in `U.EXE` and 27 in `END.EXE`, 703 in all ([progress.json](progress.json)).
+  Each repository counts its own way, so the numbers are only a rough guide.
+- **Changed** the main loop: Ultima V's `main` dispatches on `mapId` to separate overworld,
+  town and dungeon loops, each calling combat inside (u5d ENGINE "The outer loop"); Ultima VI
+  has one `GameLoop` for every place and for combat (section 3 "Loop structure").
+- **Kept** no fixed frame rate: both wait for a key and animate tiles while waiting (u5d ENGINE
+  "Inside a mode loop"; section 3 "Real time: the display tick").
+- **Kept** int 1Ch hooked to count timer ticks, and the CPU speed measured against one tick at
+  start-up for the busy loops: `WaitTicks` and `timerCalibration` (u5d ENGINE "Timer
+  calibration"), `OSI_delay` and `CpuSpeed` (section 3 "The frame limiter", "CPU-speed
+  dependence").
+
+### Memory and overlays
+
+- **Gone** the overlays: Ultima V loads 23 code overlays into four areas of its one code segment
+  through PLINK86's overlay manager (u5d ENGINE "Overlays"); `GAME.EXE` has no overlays and no
+  EMS or XMS (section 13).
+- **Changed** allocation: Ultima V's buffers are fixed places in DGROUP, plus a page buffer and
+  an LZW segment (u5d ENGINE "The data segment", "Memory management"); `GAME.EXE` takes the
+  whole far heap and hands it out with a bump allocator that never frees, the graphics driver
+  getting the rest (section 13).
+- **Kept** one scratch buffer shared by uses that never overlap: Ultima V's `scratch` (talk
+  script, path search grid, shop text, actor files while saving; u5d ENGINE "Memory
+  management"); Ultima VI's `ScratchBuf` (map back buffer, area records, path tables,
+  portraits) and `TalkBuf` (script, song, book text) (section 13 "Shared buffers").
+
+### Data files and formats
+
+- **Kept** LZW compression: Ultima V expands its compressed picture files through
+  `LZWSEGMENT` (u5d ENGINE "Resources", where LZW is inferred from the names); Ultima VI uses
+  9 to 12-bit LZW for drivers, conversations, portraits, songs and `look.lzd` (section 9
+  "Loading and LZW").
+- **Changed** the conversation files: Ultima V has one `.TLK` file per group of eight maps, a
+  count and (dialog number, offset) pairs (u5d ENGINE "Files"); Ultima VI has `converse.a` and
+  `converse.b`, an offset table and one LZW script per NPC (section 9).
+- **New** tile property tables: `tileflag` (terrain, sight, light, weight), `basetile` and
+  `animdata` (section 5 "Terrain and tile properties"); Ultima V decides passability from a
+  move-type table indexed by `tile >> 2` (u5d ENGINE "Tiles").
+- **Changed** the floppy layout: Ultima V knows disks by number, 1, 2, 3 and 5 (u5d ENGINE
+  "Disks"); Ultima VI knows eight named disks, each found by its `u6.<n>` file (section 9
+  "Floppy disks").
+
+### World and map representation
+
+- **Changed** the maps: Ultima V has a 256x256 surface and underworld in 16x16 chunks (index
+  0xff for a chunk of water), 32x32 town levels and 8x8x8 dungeons, in separate files
+  (u5d ENGINE "The overworld", "Towns", "Dungeons"); Ultima VI has a 1024x1024 surface and five
+  256x256 levels in 8x8 chunks, 12-bit chunk indexes packed two in three bytes, read through a
+  16-entry chunk cache (section 5 "Levels", "Ground tiles").
+- **Changed** what is in memory: Ultima V keeps four chunks as a 32x32 window (u5d ENGINE "The
+  overworld"); Ultima VI keeps a 40x40 area aligned on 8 squares, rebuilt as the party moves
+  (section 4 "The 40x40 area and the 11x11 view").
+- **Changed** objects: Ultima V has 32 actors of 8 bytes per map, the overworld's swapped in
+  from `BRIT.OOL` and `UNDER.OOL`, and town NPCs loaded per map (u5d ENGINE "Actors",
+  "Towns"); Ultima VI has one table of 0xC00 objects in parallel arrays chained in one list
+  sorted by position, with all 256 actors always resident and the items paged in from 69 area
+  files (section 4 "The object table", section 5 "Objects: the area files").
+- **Changed** passability: Ultima V's `IsWalkableTile` checks the tile against the mover's move
+  type (u5d ENGINE "Tiles"); Ultima VI's single `CanMoveTo` serves the party, NPCs and monsters,
+  with a movement cost in the terrain byte (section 11 "Passability").
+
+### Rendering and video
+
+- **Changed** the drivers: Ultima V has `CGA.DRV`, `EGA.DRV`, `T1K.DRV` and `HER.DRV`
+  (u5d ENGINE "Video drivers"); Ultima VI has `U6MCGA.DRV`, `U6EGA.DRV`, `U6TANDY.DRV` and
+  `U6CGA.DRV`, which also serves Hercules (section 6 "Graphics drivers").
+- **New** 256-colour VGA/MCGA, with palette cycling on the DAC ports (section 6 "Other drawing").
+- **Gone** hardware detection: Ultima V probes the BIOS id, EGA and Hercules and takes a letter on
+  the command line (u5d ENGINE "Video drivers", "Boot"); Ultima VI uses only `CONFIG.U6` and
+  its arguments (section 2 "Configuration letters").
+- **Kept** a loadable driver called through a far pointer with an entry number (u5d ENGINE
+  "Video drivers", inferred there from the call sites; section 6).
+- **Kept** sight as a breadth-first flood from the party's square with a 256-entry queue:
+  Ultima V's `BuildVisibilityMap` (u5d `src/visible.c`, `queue_l[256]`), Ultima VI's
+  `VIS_FloodFill` with its 256-entry ring queue (section 6 "The map window pipeline").
+- **Changed** light: Ultima V builds a separate 32x32 light map (u5d ENGINE "The tile view");
+  Ultima VI floods light from the party and every visible light source into `AreaLight` during
+  the same pass (section 6).
+- **Gone** the first-person dungeon renderer, `DrawView` (u5d ENGINE "The dungeon view"); all of
+  Ultima VI is drawn by the one map window pipeline (section 6).
+- **New** NPC portraits, rotated missile sprites and the dissolve between screens (section 6
+  "Other drawing", "Graphics drivers").
+
+### Input and sound
+
+- **Changed** input: Ultima V reads only the BIOS keyboard (u5d ENGINE "Input"); Ultima VI polls
+  the keyboard and a mouse, turning clicks into commands (section 7).
+- **Changed** sound: Ultima V has only the PC speaker (u5d ENGINE "Sound"); Ultima VI keeps the
+  speaker for effects and adds six music drivers (AdLib, CMS, Tandy, Roland, Covox, Innovation)
+  and twelve songs (section 8).
+- **Kept** ambient sounds and clock chimes on the speaker (u5d ENGINE "Sound"; section 8 "PC
+  speaker", [MECHANICS.md](MECHANICS.md) "Hourly events").
+
+### Save format
+
+- **Changed** the save: Ultima V's `SAVED.GAM` is a raw copy of DGROUP from DS:55a6 to 6606
+  (0x1060 bytes), plus `SAVED.OOL` for the overworld actors (u5d ENGINE "Saving"); Ultima VI
+  writes `savegame\objlist`, the actor arrays one after another ending with the state block,
+  0x1C73 bytes, plus 69 area files (section 9 "The saved game").
+- **Kept** a block of saved variables whose layout must not move: Ultima V's region between
+  `saveStart` and `saveEnd` (u5d ENGINE "The saved game block"); Ultima VI's `gamestat.c` block
+  from `IsOnQuest` to `GameStateEnd`, "the order and the sizes of these variables must not
+  change" (section 4 "The saved state block").
+- **New** the world between saves lives in `.tmp` copies of the area files, so restoring or
+  quitting without saving drops it (section 9 "How saving works").
+
+### Scripting and conversation
+
+- **Changed** the script format: in Ultima V bytes below 0x81 index a 128-word table and higher
+  bytes are about twenty codes (u5d ENGINE "Talk scripts"); in Ultima VI bytes below 0x80 are
+  literal text and bytes from 0x80 are opcodes of a language with postfix expressions on a
+  10-entry stack and 36 integer and 36 string variables (section 10).
+- **Kept** text and codes in one byte stream, and the script read into a buffer before it runs
+  (u5d ENGINE "Talk scripts", `StartTalk` into `scratch`; section 10, `LoadConversation` into
+  `TalkBuf`).
+- **Changed** where merchants live: Ultima V gives merchants special dialog numbers handled by
+  shop code (u5d ENGINE "Talk scripts", 0x81-0x88); Ultima VI has no shop code, so trading is in
+  the scripts **(inferred** from the absence of a shop routine in `SRC/`**)**.
+
+### AI
+
+- **Changed** one dispatcher for everyone: Ultima V has separate AI for overworld monsters,
+  town NPCs and combat (`MonstersTurn`, `MoveNpcs`, `MonsterTurn`; u5d ENGINE "AI"); Ultima VI
+  has `NPC_TakeTurn`, a switch on `NPCMode` for every actor in every place (section 11 "The
+  scheduler and the dispatcher").
+- **Changed** path finding: Ultima V searches a grid laid in `scratch` (`BuildSearchGrid`,
+  `SearchPath`; u5d ENGINE "NPC schedules"); Ultima VI runs a uniform-cost search with a bucket
+  queue from both ends, and stores paths run-length encoded in the save (section 11 "Path
+  finding").
+- **Changed** schedules: three entries and four times per NPC in Ultima V (u5d ENGINE "NPC
+  schedules"); a `schedule` file of hour-and-weekday entries in Ultima VI (section 11
+  "Schedules").
+
+### Random numbers
+
+- **Changed** the generator: Ultima V steps a 16-bit seed by rotate and xor, and reseeds from the
+  clock at start, on an ambush, in conversations and by the day for the blight (u5d ENGINE
+  "Random numbers"); Ultima VI multiplies a 32-bit state by 65539 and seeds it once from 12
+  bits of the DOS time (section 14).
+- **Kept** inclusive bounds: `RandomRange(a, b)` and `OSI_rand(a, b)` both return a to b
+  (u5d ENGINE "Random numbers"; section 14).
+
+### Copy protection
+
+- **Gone** the key disk: Ultima V's wrapper decrypts itself and checks track 6 of the key disk
+  (u5d ENGINE "Copy protection and platform specifics", `PLSTART.ASM`); no protection was found
+  in Ultima VI (section 15).
+
+### What carried over
+
+The two programs share no code that this repository can show: different compilers, runtime,
+library and memory model **(inferred)**. What the code does show is shared data and design:
+
+- `U.EXE` reads Ultima V's `SAVED.GAM` party record at offset 2 with the same field layout as
+  Ultima V's own (name, sex, class, status, STR, DEX, INT, MP, HP, max HP, experience, level)
+  (u5d `src/structs.h` `S_55a8`; `SRC_U/transfer.c` `struct tU5Char`, `ReadU5Character`).
+- The Ultima IV stat conversion is the same formula (u5d `src/intro2.c` `ScaleU4Stat`;
+  `SRC_U/transfer.c` `ConvertU4Stat`).
+- The gypsy's virtue bonuses are the same table (u5d `src/font.c` `intBonus`, `dexBonus`,
+  `strBonus`; `SRC_U/chargen.c` `intGain`, `dexGain`, `strGain`).
+- The reagent bit masks are the same, 0x80 sulphurous ash down to 0x01 mandrake root
+  (u5d MECHANICS "Mixing"; `spells.h` `REAGENT_xx`).
+- The level thresholds are the same: Ultima V's apparition formula is Ultima VI's unused
+  `ComputeLevel` (u5d MECHANICS "Levels and the apparition"; `combat.c` `ComputeLevel`).
+- The 11x11 view (u5d ENGINE "The tile view"; section 4), the sight flood and the loadable
+  video drivers carry over in design, rewritten (above).
+
+---
+
+## 18. Open questions / unverified
 
 1. **Compiler flags of GAME.EXE.** The README's "Verified with the real compiler" gives
    `tcc -mm -c -O -G` for "every decompiled program", and
