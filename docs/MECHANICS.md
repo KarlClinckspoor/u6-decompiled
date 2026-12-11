@@ -18,6 +18,7 @@ Contents
 3. [Quest progression](#quest-progression)
 4. [Character stats](#character-stats)
 5. [Combat](#combat)
+6. [Changes since Ultima V](#changes-since-ultima-v)
 
 In short:
 * **Conversation** is a bytecode interpreter: one script per NPC, keywords matched on the start
@@ -1048,3 +1049,145 @@ When and where eggs are processed:
 * Monster wound levels, the critical/flee threshold and retreat healing all use `MaxHP = Level*30` rather than the spawned HP (`COMBAT_displaySeverity`, `COMBAT_AI_Retreat`).
 * `SPELL_FireDamage` and `TerrainDamage` read `MonsterFlags[-1]` for actors without a class (bytes 0x6000 from the end of `MonsterAlignment`). Its fire-related bits are clear, so this is harmless.
 * `ComputeCombatGeometry` resets `EnemyFrontFirst`/`EnemyFlank*` each pass but never `PartyFrontMember`/`PartyFlankPos`/`PartyFlankNeg`. A side with no FRONT/COMMAND member on one flank keeps a stale value, which `COMBAT_AI_Rear` reads *(unsure whether this shows in play)*.
+
+---
+
+## Changes since Ultima V
+
+What a player coming from Ultima V would notice, checked against the Ultima V decompilation (the
+u5d repository). Each line cites the Ultima V side first and this repository second: `u5d
+MECHANICS "Section"` and `u5d ENGINE "Section"` are that repository's `docs/MECHANICS.md` and
+`docs/ENGINE.md`, `u5d src/file.c Function` its code; sections named alone are in this document,
+and code is cited as above (`file.c: Function`). **New** is added, **Kept** is unchanged,
+**Changed** is kept in another form, **Gone** is removed. **(inferred)** marks a conclusion
+(like *(inference)* elsewhere here). Nothing here was checked in either running game. The software
+side is in [ENGINE.md](ENGINE.md), section 17.
+
+The changes a player notices first:
+
+* **One world, no screen changes.** Ultima V moves a fight to a separate combat map and shows
+  dungeons in first person; Ultima VI fights, explores towns and goes underground on the same
+  top-down map (details under Combat and Dungeons).
+* **Ten commands and a mouse** instead of 26 letter commands (Interface).
+* **Party members fight on their own** in combat modes; in Ultima V the player commands each one (Combat).
+* **A spellbook** replaces mixing reagents in advance (Magic).
+* **No hunger**: food only matters for healing at camp (Time and food).
+* **Levels come from meditating at the shrines**, not from Lord British's apparition after a rest (Stats).
+* **Every item is an object** with a weight, lying somewhere or carried by someone (Items).
+
+### World and travel
+
+* **Changed** the world's shape: Ultima V has a 256x256 surface and a 256x256 underworld, with towns, castles, keeps and dwellings as separate 32x32 maps entered from it (u5d ENGINE "Map ids", "The overworld"); Ultima VI has one 1024x1024 surface and five 256x256 levels, four underground and the gargoyle land (ENGINE.md section 5, `map.c: MAP_LoadChunkIndexes`). Ultima VI has no town map files, so towns are drawn on the surface itself **(inferred** from the file list in ENGINE.md section 9**)**.
+* **New** the gargoyle land (z = 5), with normal daylight ("Day, night and light").
+* **Changed** moongates: in Ultima V a gate rises at night (20:00 to 4:59) only where a moonstone is buried, and leads by Trammel's phase before noon and Felucca's after (u5d `src/world.c` UpdateMoongates, EnterMoongate); in Ultima VI a gate stands at each of the eight `MoonstonePos` spots (by default the eight gate sites, one of them underground) while either moon is up, and the moon nearer its zenith picks the destination (`npctrack.c: CheckGatesAndEntrances`, "The moons and moongates").
+* **Kept** burying a moonstone to place a gate, and the first ten minutes after midnight as a special case: Ultima V hands that case back to its caller (u5d `src/world.c` EnterMoongate); Ultima VI sends the party to the Shrine of Spirituality ("The moons and moongates").
+* **Changed** ship repair: Ultima V repairs a frigate by holing up with the sails lowered, 1 to 3 hull points a time until 10 (u5d MECHANICS "Ships", `commands.c` HoleUpCmd); Ultima VI's Rest on a ship gives +5 hull, up to 100 (`rest.c: REST_RepairHull`).
+* **New** a sunk ship becomes a raft with 10 HP (`combat.c: LoseHP`); Ultima V's ship damage only wears the hull down (u5d MECHANICS "Ships").
+* **Changed** sailing speed: Ultima V costs 2 minutes a step outdoors, 1 with the HMS Cape plans (u5d MECHANICS "What an action costs"); Ultima VI charges a ship 3 to 10 movement points by its heading against the wind, and a skiff by the current ("Movement-point costs").
+* **New** the raft and the balloon, which drift with the wind when the party passes ("Movement-point costs"; ENGINE.md section 3 "Command dispatch"). Ultima V's move types list frigate, skiff, horse and flying but no raft or balloon (u5d ENGINE "Tiles") **(inferred)**.
+* **Changed** horses: in Ultima V monsters skip every other turn while the party rides a horse or the magic carpet (u5d MECHANICS "Monsters appearing"); in Ultima VI a mounted horse halves the party's movement costs (`npctrack.c: SubMov`).
+* **Changed** where monsters come from: Ultima V rolls a random monster on most steps, by terrain and hour (u5d `src/mainout.c` SpawnChance); Ultima VI places eggs in the world that hatch when their area is loaded, some only by day or by night ("Eggs (creature generation, egg.c)").
+* **New** volcano eruptions near volcanoes and fumaroles (`gameloop.c: ProcessEruption`, "Spell and item timers"); Ultima V's only natural hazard of that kind is the underworld earthquake (u5d MECHANICS "Monsters appearing").
+
+### Character creation and stats
+
+* **Kept** the gypsy's seven knock-out questions between two virtues, each answer adding the same bonuses: Honesty +2 INT, Compassion +2 DEX, Valor +2 STR, Justice, Sacrifice and Honor +1 to two stats, Spirituality +1 to all three, Humility nothing (u5d `src/font.c` AskVirtueQuestion, `intBonus`; `SRC_U/chargen.c: ChooseVirtue`, `strGain`).
+* **Changed** the starting stats: Ultima V starts from `INIT.GAM`'s values and raises STR to at least 20 (u5d `src/font.c` CreateCharacter); Ultima VI starts from 15 in each (`SRC_U/chargen.c`, `newStr = newDex = newInt = 0xf`).
+* **New** each Humility answer gives +3 karma (`SRC_U/chargen.c: ChooseVirtue`); Ultima V's Humility row gives nothing (u5d MECHANICS "Creation").
+* **New** transfer from Ultima V: `U.EXE` reads the Avatar from Ultima V's `SAVED.GAM` and keeps STR, DEX and INT, takes a tenth of the experience and one level per doubling above 1000 XP (`SRC_U/transfer.c: ReadU5Character`, `MakeFromU5`; the record is u5d `src/structs.h` `S_55a8`).
+* **Kept** the Ultima IV import, with the same formula for stats (below 10 kept, 10 to 29 halved, 30 up quartered) (u5d `src/intro2.c` ScaleU4Stat; `SRC_U/transfer.c: ConvertU4Stat`).
+* **Changed** levels: in Ultima V the level is recomputed from experience when an apparition visits after a rest (1 in 4), with +1 to a random stat (u5d MECHANICS "Levels and the apparition"); in Ultima VI a level comes only from meditating at a virtue altar with enough experience, with that virtue's stat gains ("Shrines, runes, mantras and moonstones").
+* **Kept** the experience thresholds (100, 200, 400 ... 6400 for level 8) and max HP = 30 per level (u5d `src/outsubsb.c` Apparition; the altar table and `combat.c: MaxHP`). Ultima VI also has Ultima V's formula as `combat.c: ComputeLevel`, never called ("Experience and levels").
+* **Kept** the cap of 30 on STR, DEX and INT (u5d MECHANICS "Levels and the apparition"; `talkdr.c` `OP_ADDSTR`).
+* **Changed** experience for a kill: Ultima V gives max HP / 4 + 1 (u5d `src/combat.c` ApplyDamage); Ultima VI gives a quarter of the class's STR + DEX + INT + armour + damage + HP, and caps experience at 9999 (`combat.c: LoseHP`, `AddXP`).
+* **Changed** who casts: Ultima V gives Avatars and mages MP equal to INT and bards half (u5d MECHANICS "Levels and the apparition"); Ultima VI gives the Avatar 2 x INT, mages INT, swashbucklers and long-caped musicians INT/2, by the actor's current object type (`combat.c: MaxMagic`).
+* **Changed** the party size: at most 6 in Ultima V ("One must first be left behind!", u5d `src/shoppes3.c`); at most 8 in Ultima VI (`talkdr.c: JoinParty`).
+* **Changed** conditions: Ultima V keeps one status letter per member (good, poisoned, asleep, dead, charmed) and one party-wide spell status (u5d MECHANICS "Status letters"); Ultima VI gives every actor separate bits for poisoned, asleep, paralysed, charmed, cursed, protected, invisible and dead, each wearing off at random ("Status conditions").
+* **Changed** carrying: Ultima V limits the weight a member wears to STR (u5d `src/zstats.c` EquipOrRemove); Ultima VI limits worn weight to STR stones and everything carried to 2 x STR (`status.c: STAT_Ready`, `objcmd.c: CmdGet`).
+* **Changed** the equipment slots: Ultima V has six (helm, armour, two hands, ring, amulet; u5d `src/structs.h` `equips[6]`); Ultima VI has eight (head, neck, two hands, a ring on each hand, chest, feet; `u6.h` `SLOT_xxx`).
+
+### Combat
+
+* **Changed** where fights happen: Ultima V moves the fight to a combat map from `BRIT.CBT` or `DUNGEON.CBT`, with a group of enemies rolled from the monster table (u5d `src/battle.c` SetUpCombat, u5d ENGINE "Dungeons"); Ultima VI fights on the map where everyone stands, and the Begin/Break command only switches the party's AI ("Entering and leaving combat mode").
+* **New** party combat modes (COMMAND, FRONT, REAR, FLANK, BERSERK, RETREAT, ASSAULT) that let members fight on their own ("Party combat modes", "Combat AI modes"); Ultima V asks for a command on each party member's turn (u5d `src/combat.c` CombatMainLoop, CombatProcessCommand).
+* **Changed** turn order: Ultima V gives a combatant a turn timer of 36 - DEX (u5d MECHANICS "Turn order"); Ultima VI spends DEX movement points per round, the same scheduler as outside combat (`npctrack.c: RunNPCTurns`, "Turn order (initiative)").
+* **Kept** the shape of the to-hit roll, (defence stat + 30 - attack stat) / 2 against a 1-to-30 roll, but Ultima V's `Random1To30` gives 1 four times as often as 30 (u5d `src/combat.c` RollToHit, MECHANICS "Random numbers") while Ultima VI's `1d30` is uniform (`combat.c: __AttackTest`).
+* **Kept** strength for bludgeons and dexterity for other weapons: spiked helm, club, mace and two-handed hammer in both, plus the spiked shield in Ultima V (u5d `src/combat.c` QueryStat; `combat.c: __AttackTest`).
+* **Changed** armour: Ultima V subtracts 1 to the `party[].defense` byte, which no code writes, and never uses the armour total (u5d MECHANICS "The armour total that is never used"); Ultima VI subtracts 1 to the sum of equipped armour, so armour counts ("Damage", `combat.c: __GetProtection`).
+* **Kept** damage of 1 to the weapon's value and half damage to undead; Ultima V exempts spells (u5d `src/combat.c` ApplyDamage), Ultima VI the glass sword, magic bow and triple crossbow (`combat.c: __TryHit`).
+* **Kept** the glass sword that always hits and breaks: 99 damage in Ultima V (u5d `src/combat.c` RollDamage), an outright kill (255) in Ultima VI ("Weapon and armour tables").
+* **Kept** most weapon and armour values (dagger 6, club 8, spear 10, mace 15, two-handed weapons 20, halberd 30, bow 10, crossbow 12; cloth 1 to plate 7, magic armour (Ultima V's mystic armour) 10) and the reach of 2 for the morning star and halberd; some ranges shrank (bow 7 to 5, crossbow 8 to 7, spear 5 to 4) (u5d MECHANICS "Equipment"; "Weapon and armour tables").
+* **Changed** the ring of protection: defence 2 in Ultima V (u5d MECHANICS "Equipment"), armour 5 in Ultima VI ("Weapon and armour tables").
+* **New** several attacks per action: every equipped weapon, a weapon in each hand and a worn spiked helm, for one 10-point Attack (`combat.c: COMBAT_InitWeaponList`, `COMBAT_attack`).
+* **Changed** ammunition: Ultima V only requires it to ready a bow or crossbow (u5d `src/zstats.c` EquipOrRemove); Ultima VI uses an arrow or bolt per shot (three for the triple crossbow), and thrown weapons land on the ground or are destroyed (`combat.c: COMBAT_FireRangedWeapon`).
+* **New** melee interference: no ranged attack while an adjacent foe holds the attacker in melee (`combat.c: COMBAT_IsEngagedInMelee`).
+* **Changed** fleeing: Ultima V monsters below a quarter of max HP always flee (u5d `src/combat.c` WoundLevel); Ultima VI actors that are critically wounded with INT 5 or more switch to RETREAT, party members included, and regain 1 HP in 4 turns there ("Combat AI modes").
+* **Changed** loot: Ultima V leaves a chest when the monster's treasure value beats a roll, else a corpse (u5d `src/combat.c` ApplyDamage); Ultima VI creatures spawn with weapons, armour and treasure from their class lists and leave a dead body (`egg.c: EGG_GivePossessions`, `object.c: OBJ_MakeDeadBody`).
+* **Kept** slimes that split when hit and gazers that become insects; Ultima V's gremlins steal, Ultima VI's steal food (u5d MECHANICS "Damage", "Monster table"; "Monster special attacks", `combat.c: LoseHP`).
+* **Changed** poisonous monsters: they poison on 3 hits in 4 in Ultima V (u5d MECHANICS "Poison and specials"), 1 in 4 in Ultima VI ("Monster special attacks").
+* **Changed** the monster table: Ultima V has 48 entries of eight numbers (u5d MECHANICS "Monster table"); Ultima VI has 64 classes with flags, spell lists and starting gear, and each creature's stats are spread by up to half around the class value at spawn (`monsdata.c`, `egg.c: EGG_generate`).
+* **Changed** guards: attacking a townsperson in Ultima V costs 5 karma and calls the guards (u5d `src/town.c` AttackCmd); in Ultima VI the alarm costs 5 karma and guards come to arrest the party, which may go to jail in Britain until 8:00 or fight ("Combat AI modes", `npctrack.c: GuardArrest`).
+
+### Magic
+
+* **Changed** casting: Ultima V needs spells mixed in advance with the Mix command, kept as counts, and spends one mixed spell even when the cast fails (u5d `src/cmdsb.c` MixCmd, `src/cast.c` CastSpellCmd); Ultima VI casts from a readied spellbook holding spell objects and takes the reagents from the caster's pack at the cast (`spell.c: SPELL_CastFromBook`, `TakeReagents`).
+* **Changed** the spell list: 48 spells, 6 per circle, in Ultima V (u5d MECHANICS "Spell list"); 80 spells, 10 per circle, in Ultima VI (`spells.h`, `MK_CIRCLE`).
+* **Kept** eight circles, a cost of `circle` MP, the rule that the caster's level must reach the circle, and the eight reagents with the same bit masks (u5d MECHANICS "Casting", "Mixing"; `spells.h` `REAGENT_xx`, "What each stat affects").
+* **New** casting takes time: `circle * 3 + 10` movement points ("Movement-point costs").
+* **Changed** magic regeneration: Ultima V restores MP only all at once, by a rest, an inn, the apparition or resurrection (u5d MECHANICS "Magic points"); Ultima VI casters regain `Level` MP every hour ("Hourly events").
+* **Changed** lasting effects: Ultima V allows one party-wide spell status at a time (u5d MECHANICS "Status letters"); Ultima VI runs 16 separate timers plus per-actor conditions ("Spell and item timers").
+* **Kept** the light spells' durations, 100 and 255 minutes (In Lor and Vas Lor in u5d MECHANICS "Light"; Light and Great Light in "Day, night and light").
+* **Kept** Time Stop: 10 turns in which monsters are frozen and have DEX 1 in Ultima V (u5d MECHANICS "Status letters"); 10 rounds in which the clock stops and AI actors skip their turns in Ultima VI ("Spell and item timers").
+* **Changed** Negate Magic: In An lasts 10 turns in Ultima V (u5d MECHANICS "Status letters"); in Ultima VI it lasts 20 minutes, blocks all casting, and a worn storm cloak keeps it up ("Spell and item timers").
+* **Changed** resisting spells: Ultima V rolls a spell attack like a weapon, INT against INT (u5d MECHANICS "To hit"); Ultima VI uses separate INT, DEX and STR contests per spell ("Attack spells (damage and resistance)").
+
+### Items and economy
+
+* **Changed** what an item is: in Ultima V equipment is counted in a party-wide table and food and gold are single numbers (u5d ENGINE "The saved game block"); in Ultima VI every item, gold and food included, is an object in the world or in someone's pack (ENGINE.md section 4, `rest.c` `EdibleTypes`).
+* **Changed** shops: Ultima V's shop code scales prices by the talker's INT (u5d MECHANICS "Prices"); Ultima VI has no shop code, so trading is done by the merchants' conversation scripts, which give and take objects and gold ("Statements (`execute_op`)") **(inferred** from the absence of any shop routine in `SRC/`**)**.
+* **Changed** stealing: in Ultima V opening a chest in town costs 2 karma and picking crops 1 (u5d `src/sjog.c` OpenChest, GetCmd); in Ultima VI taking anything not marked ok-to-take costs 1 karma and brings the guards ("Karma", `objcmd.c: CmdGet`).
+* **Kept** rings that may vanish: in Ultima V the rings of invisibility and regeneration vanish 1 time in 16 when put on (u5d `src/zstats.c` EquipOrRemove); in Ultima VI they and the storm cloak vanish 1 time in 1001 per time step while worn ("Spell and item timers").
+* **Kept** the ring of regeneration: 1 HP with a chance of 1 in 8 each turn in Ultima V (u5d `src/world.c` RingRegeneration); 1 HP per minute in Ultima VI ("Spell and item timers").
+
+### NPCs and conversation
+
+* **Changed** the scripts: Ultima V's are text compressed with a 128-word table plus about twenty codes (join, pay, give an item, karma, guards, "have we met", a karma test) (u5d ENGINE "Talk scripts"); Ultima VI's are a bytecode with variables, expressions, IF/ELSE, 8 flags per NPC and opcodes that move items, change stats and karma and change the party ("Conversation").
+* **Kept** talking by typed keywords, with "bye" to leave (u5d ENGINE "Talk scripts", `talk.c` AskInterest; "Input and keyword matching").
+* **New** portraits beside the conversation (`gfx.c: DrawPortrait`), and NPCs who walk up and start talking (`npctrack.c: TalkToParty`).
+* **Changed** schedules: Ultima V gives each town NPC three entries and four times of day (u5d ENGINE "NPC schedules"); Ultima VI gives each NPC any number of entries by hour and weekday, with actions such as sleep, sit, eat, farm, play and ring the bell ("NPC schedules").
+* **Kept** the rune alphabet in conversation text (u5d ENGINE "Text", code 0x8e; the `<` and `>` escapes in "Statements (`execute_op`)").
+* **New** Gargish: gargoyles answer untranslated until the party has the Gargish vocabulary ("Other gates").
+
+### Dungeons
+
+* **Changed** the dungeons: Ultima V's are 8 levels of 8x8 cells drawn in first person, with rooms as separate combat maps (u5d ENGINE "Dungeons", "The dungeon view"); Ultima VI's underground is four 256x256 levels drawn top-down like the surface (ENGINE.md section 5).
+* **Changed** dungeon hazards: Ultima V codes fountains, traps and fields as cell kinds (u5d MECHANICS "Dungeons"); in Ultima VI fields, webs and traps are tiles and objects that hurt whatever stands on them, and Protection guards against most (`gameloop.c: TerrainDamage`, "Status conditions").
+* **Kept** dark underground: light 2 in the underworld in Ultima V (u5d MECHANICS "Light"), ambient light 0 underground in Ultima VI ("Day, night and light").
+
+### Time and food
+
+* **Changed** the clock: Ultima V charges fixed minutes per action (2 for a step outdoors, 1 in a town or dungeon, 1 per 10 combat turns) (u5d `src/world.c` AdvanceTime); in Ultima VI one round of all actors is one minute and every action costs movement points ("Game time vs. real time").
+* **Changed** the calendar: 13 months of 28 days in Ultima V (u5d MECHANICS "The calendar"); 12 months of 28 days, with 7-day weeks for schedules, in Ultima VI ("The clock and calendar").
+* **Kept** night from 20:00 to 4:59 with dawn and dusk ramps at hours 5 and 19 (u5d MECHANICS "Light"; "Day, night and light").
+* **New** eclipses on the first day of every third month, and an Eclipse spell ("Day, night and light"); Ultima V's light rule has none (u5d MECHANICS "Light") **(inferred)**.
+* **Gone** hunger: Ultima V feeds each able member at 6, 12 and 18 o'clock and hurts everyone 1 to 8 each hour without food (u5d `src/party.c` EndTurn); Ultima VI has no hunger clock, and food is eaten only at camp, for healing ("Resting and camping (rest.c)").
+* **Changed** poison: 1 HP every turn in Ultima V, and poisoned members die if they sleep at an inn (u5d `src/party.c` EndTurn, `src/shoppes3.c` Rest); 1 HP with a chance of 1 in 8 per minute in Ultima VI, none while protected, and inns heal everyone ("Status conditions", "Resting and camping (rest.c)").
+* **Changed** camping: Ultima V heals 1 to 63 HP and restores MP after more than 5 hours, then waits 14 hours, with an ambush chance of 1 in 64 each hour (u5d `src/cmds.c` HoleUpRest); Ultima VI heals half to all of the missing HP and restores MP after 4 hours or more, only for those who ate, then waits 12 hours, with a night encounter chance of 1 in 64 per check ("Resting and camping (rest.c)").
+* **Kept** drinking: in Ultima V a fourth drink costs 1 karma and makes the party drunk for 25 turns (u5d `src/shoppes2.c` OrderDrink); in Ultima VI more than three drinks make each step go astray half the time ("Hourly events", `objcmd.c: UseDrink`).
+
+### Quest and ending
+
+* **Changed** the goal: Ultima V's ends with the Shadowlords destroyed by their gem shards at the three flames, then the mirror and the sandalwood box (u5d MECHANICS "The end of the game"); Ultima VI's ends when the vortex cube holding the eight moonstones is used by the Codex between the two lenses ("The endgame trigger").
+* **Changed** the shrines: in Ultima V the party gives the mantra three times to be ordained a quest, has it confirmed at the Codex, and earns +1 to the virtue's stats and +3 karma (u5d `src/cast2.c` ShrineOfVirtue); in Ultima VI a rune, its mantra and the right moonstone open the shrine's force field, and meditating there gives +10 karma, a level and the virtue's stats (`objcmd.c: UseRune`, "Shrines, runes, mantras and moonstones").
+* **Kept** a barrier that opens only for a seeker: Ultima V's Codex cell lets the party pass only with a quest ordained ("Pass, Seeker!", u5d MECHANICS "Shrines and the Codex"); Ultima VI's barriers stay shut until the Singularity sets `#Q` ("Thou art not upon a Sacred Quest!", "The Sacred Quest and the Codex").
+* **Kept** resurrection by Lord British when the whole party dies, with experience cut to karma percent when karma is below 98 (u5d `src/blckthrn.c` Death; `map.c: PartyResurrect`, "Death and resurrection").
+* **Changed** raising karma: Ultima V's code raises it for shrine offerings and quests, beggars and freed prisoners (u5d MECHANICS "Karma"); Ultima VI's code only lowers it, and only conversation scripts raise it ("Karma").
+* **Changed** the ending: Ultima V's ending is an overlay that prints a certificate (u5d MECHANICS "The end of the game"); Ultima VI starts a separate program, `END.EXE`, with the time spent in Britannia (`main.c: LaunchEndGame`).
+
+### Interface and commands
+
+* **Changed** the commands: Ultima V has a letter for every command from A to Z (attack, board, cast, enter, fire, get, hole up, ignite, jimmy, klimb, look, mix, new order, open, push, ready, search, talk, yell, Ztats ...) (u5d `src/commands.c` ProcessCommand); Ultima VI has ten (Attack, Cast, Talk, Look, Get, Drop, Move, Use, Rest, Begin/Break combat) as keys or icons (ENGINE.md section 3 "Command dispatch"). Boarding, opening, climbing and lighting a torch go through Use and Move **(inferred)**.
+* **New** the mouse: clicks pick commands and targets, holding the button walks, a right click runs the default command (ENGINE.md section 7 "Mouse").
+* **New** a status panel with portraits, equipment, inventory and weights, and a party/solo switch by digit keys ("Status panel (status.c)"; ENGINE.md section 3).
+* **Changed** saving: Ultima V saves with Q (u5d `src/commands.c` ProcessCommand); Ultima VI saves with Ctrl-S and can restore the last save with Ctrl-R (ENGINE.md section 3 "Command dispatch").
+* **Gone** the karma key: Ultima V shows karma with Ctrl-K (u5d ENGINE "Inside a mode loop"); Ultima VI prints it only on a hidden debug key (from ENGINE.md section 15).
