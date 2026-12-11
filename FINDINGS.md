@@ -90,7 +90,7 @@ Confidence varies. Items marked *(unsure)* were not fully confirmed.
 * **Moons:** each moon's phase comes from a 28-day table. Its sky position (0..23) is the number of hours until it sets, and it is drawn when ≤ 14. Moongates exist at the 8 `MoonstonePos` spots. Which variable is Trammel and which is Felucca was not verified *(unsure)*.
 * **Eclipse:** day 1 of every third month, or the Eclipse spell. Dawn and dusk are at hours 5 and 19.
 * **Magic regeneration:** only the Avatar, Mage, Swashbuckler and Musician (long cape) object types regain magic every hour.
-* **Karma:** the C function `AddKarma` is never called: the C code only lowers karma. It goes up through the conversation opcode `OP_ADDKARMA` (+10 for each altar meditation and for the Singularity, and a few NPCs), capped at 99. See [docs/GAME_MECHANICS.md](docs/GAME_MECHANICS.md#karma).
+* **Karma:** the C function `AddKarma` is never called: the C code only lowers karma. It goes up through the conversation opcode `OP_ADDKARMA` (+10 for each altar meditation and for the Singularity, and a few NPCs), capped at 99. See [docs/MECHANICS.md](docs/MECHANICS.md#karma).
 * **Schedules:** `SchedPointer[n]` is the first schedule entry of NPC n, and `SchedIndex[n]` is the current entry relative to it. `Schedule.time` holds the hour in bits 0-4 and the weekday in bits 5-7 (0 = daily).
 * **Leader[]** has several jobs. In combat-type modes it holds the leader or target (and the melee opponent, which drives the "interference" check). In path modes it holds the path slot, and in `AI_SEEKOBJ` it holds the furniture kind.
 * **Combat formation:** `PartyFrontMember`, `PartyFlankPos`/`PartyFlankNeg` and the enemy counterparts are the front and flank members of each side. They are computed in npctrack.c and are not targets.
@@ -103,7 +103,7 @@ Confidence varies. Items marked *(unsure)* were not fully confirmed.
 
 ## Found while documenting the mechanics
 
-These came up while writing [docs/GAME_MECHANICS.md](docs/GAME_MECHANICS.md), which has the
+These came up while writing [docs/MECHANICS.md](docs/MECHANICS.md), which has the
 details. As above, nothing was changed in the code.
 
 ### Time, rest and status

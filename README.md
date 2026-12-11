@@ -141,16 +141,16 @@ for the project.
 
 ## How the game works
 
-[docs/GAME_MECHANICS.md](docs/GAME_MECHANICS.md) describes, from the code and the game's
+[docs/MECHANICS.md](docs/MECHANICS.md) describes, from the code and the game's
 conversation scripts, how conversations, time, quest progression, character stats and combat
 work: formulas, tables and the functions that implement them.
 
 ## Lessons learned
 
-- [docs/LESSONS_DECOMPILATION.md](docs/LESSONS_DECOMPILATION.md): rebuilding the three
+- [docs/LESSONS-DECOMPILATION.md](docs/LESSONS-DECOMPILATION.md): rebuilding the three
   programs byte for byte with Turbo C 2.0 and MASM 3.0 (the loop, Turbo C's habits, the
   data segment, TASM vs MASM, the linker, tools, parallel agents, readability).
-- [docs/LESSONS_PORT.md](docs/LESSONS_PORT.md): the native Windows/Linux port (one source
+- [docs/LESSONS-PORT.md](docs/LESSONS-PORT.md): the native Windows/Linux port (one source
   for DOS and the host, the 16-bit world on a 64-bit machine, the drivers in C tested in an
   emulator, three programs in one executable, exact replays, sound).
 
