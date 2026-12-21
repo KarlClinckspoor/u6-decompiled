@@ -3145,6 +3145,7 @@ uint16 ShrineY[] = {0x108,0x170,0x394,0x02C,0x064,0x33C,0x000,0x360};
 			FindTypeAt(Selection.x, Selection.y, MapZ, OBJ_ARCHWAY) == -1
 		) {
 			CON_printf(/*2739*/"a red moon gate appears.\n");
+			HOOK_JOURNEY(JRN_ORB);
 			MoveObj(gate, Selection.x, Selection.y, MapZ);
 			ScreenFade = 1;
 			VIS_UpdateView();

@@ -178,6 +178,8 @@ void port_exit(int code)
 	video_pump();	/* the frames up to the end */
 	video_close();
 	session_end();
+	if (!code && session_replay_differs())
+		code = 3;
 	plat_shutdown();
 	exit(code);
 }
@@ -282,6 +284,8 @@ static void usage(void)
 		"  --record DIR        record this session into DIR, with the dumps; F9 ends it (tests)\n"
 		"  --dos-replay FILE   replay a RECORD.OUT (of the replay DOS build, or the port's) from\n"
 		"                      the saved game in --home, writing STATE.OUT there\n"
+		"  --journey FILE      write the Hero's journey (where the party is on every turn) to FILE,\n"
+		"                      of a replay too: --replay REC --speed 0 --hidden --journey FILE\n"
 		"  --no-recording      no black box recording this time\n"
 		"  --hidden            no window (replays, tests)\n"
 		"  --screenshot FILE   write the screen as a BMP when the game ends\n"
@@ -330,6 +334,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--out")) replay_out = ARG;
 		else if (!strcmp(a, "--record")) record = ARG;
 		else if (!strcmp(a, "--dos-replay")) dos_replay = ARG;
+		else if (!strcmp(a, "--journey")) session_set_journey(ARG);
 		else if (!strcmp(a, "--no-recording")) recording = 0;
 		else if (!strcmp(a, "--speed")) speed = atoi(ARG);
 		else if (!strcmp(a, "--hidden")) hidden = 1;

@@ -854,6 +854,7 @@ static /*C_1E0F_056E*/IsOutOfArea(int16 objNum) {
 				/*a moongate taken at midnight leads to the shrine of Spirituality*/
 				if(Time_H == 0 && Time_M < 10) {
 					/*shrine of spirituality*/
+					HOOK_JOURNEY(JRN_MOONGATE);
 					PartyTeleport(0x018, 0x01d, 1, 1);
 					MUS_PlaySong(8);
 					PassTime(10);
@@ -883,6 +884,7 @@ c_1922:
 					break;
 				}
 				/*quality = 1 + index in RedGateX/RedGateY/RedGateZ; 0 = stay here*/
+				HOOK_JOURNEY(JRN_REDGATE);
 				gateIdx = GetQual(objNum);
 				if(gateIdx) {
 					gateIdx --;
@@ -2390,6 +2392,7 @@ static /*C_1E0F_436A*/__ComputeResistance(int16 unusedObj) {
 
 	if(Active == 0x10)
 		return;
+	HOOK_JOURNEY(JRN_DEATH);
 	MUS_PlaySong(0);
 	CON_printf(DarknessEngulfsMsg);
 	for(i = 0; i < 8; i ++)

@@ -8,7 +8,10 @@
  * recorded to recordings/YYYYMMDD-HHMMSS/RECORD.OUT in the home directory, with stage/, a copy
  * of the saved game (SAVEGAME/) the session started from. No dumps are written and F9 does
  * not end it; the game's exit, the window's closing and a fault close it (rp_blackbox_close).
- * The newest five are kept.
+ * With the Hero's journey on (the setting, the default) the folder also gets journey.jsonl, the
+ * party's place on every turn (port/game/journey.c), and no recording is ever removed. With it
+ * off the newest ten are kept, and those that have a journey.jsonl.
+ * A replay of a recording that has one is checked against it (session_replay_differs).
  * --record DIR: the same in DIR, with the dumps (STATE.OUT), ended by F9 (a test's).
  * Replaying (--replay DIR, or the overlay's Replay tab): the saved game is copied from stage/
  * into a fresh temporary home, so the replay never touches the player's own saves, and the
@@ -30,7 +33,8 @@
 #include <string.h>
 #include <time.h>
 
-#define KEEP_RECORDINGS 5
+#define KEEP_RECORDINGS 10	/* without the Hero's journey */
+#define JOURNEY_FILE "journey.jsonl"
 
 /* port/game/rpport.c: replay.c's mode and files; replay.c's black box end and take-over */
 void u6_rp_set_off(void);
@@ -39,6 +43,9 @@ void u6_rp_set_blackbox(const char *file);
 void u6_rp_set_replay(const char *file, int watch);
 void rp_blackbox_close(int crashed);
 int rp_take_over(void);
+/* port/game/journey.c: the Hero's journey */
+int u6_journey_open(const char *write, const char *against, const char *build);
+int u6_journey_close(int check);
 
 enum { S_OFF, S_RECORD, S_BLACKBOX, S_REPLAY };
 
@@ -52,6 +59,12 @@ static char self_path[1024];
 static int mode = S_OFF;
 static int temp_home;          /* game_home is a temporary folder, removed at the end */
 static int took_over;
+static const char *journey_file;	/* --journey: where the log goes, whatever the session is */
+static int replay_differs;
+static int leaving;	/* the port is restarting itself (restart) */
+
+void session_set_journey(const char *file) { journey_file = file; }
+int session_replay_differs(void) { return replay_differs; }
 
 const char *session_home(void) { return home; }
 void session_set_home(const char *dir)
@@ -87,13 +100,22 @@ const char *session_status(void)
 }
 
 /* ---- recordings ---- */
-struct reclist { char names[32][64]; int n; };
+struct reclist { char (*names)[64]; int n, cap; };	/* names: freed by the caller */
 
 static void add_rec(const char *name, int is_dir, void *ud)
 {
 	struct reclist *l = ud;
-	if (is_dir && l->n < 32 && strlen(name) == 15 && name[8] == '-')
-		snprintf(l->names[l->n++], 64, "%s", name);
+	if (!is_dir || strlen(name) != 15 || name[8] != '-')
+		return;
+	if (l->n == l->cap) {
+		int cap = l->cap ? l->cap * 2 : 32;
+		void *p = realloc(l->names, (size_t)cap * sizeof l->names[0]);
+		if (!p)
+			return;
+		l->names = p;
+		l->cap = cap;
+	}
+	snprintf(l->names[l->n++], 64, "%s", name);
 }
 
 static int cmp_desc(const void *a, const void *b) { return strcmp((const char *)b, (const char *)a); }
@@ -102,9 +124,10 @@ static void list_recordings(struct reclist *l)
 {
 	char dir[1100];
 	hostfs_join(dir, sizeof dir, home, "recordings");
-	l->n = 0;
+	memset(l, 0, sizeof *l);
 	hostfs_list(dir, add_rec, l);
-	qsort(l->names, (size_t)l->n, 64, cmp_desc);
+	if (l->n)
+		qsort(l->names, (size_t)l->n, sizeof l->names[0], cmp_desc);
 }
 
 int session_recordings(char names[][64], int max)
@@ -120,19 +143,79 @@ int session_recordings(char names[][64], int max)
 		if (hostfs_exists(p))
 			snprintf(names[n++], 64, "%s", l.names[i]);
 	}
+	free(l.names);
 	return n;
 }
 
+/* the oldest recordings removed, all but KEEP_RECORDINGS. One with a journey's log is part of
+ * a playthrough kept on purpose: it is neither counted nor removed, so turning the journey off
+ * does not lose the sessions logged before */
 static void prune_recordings(void)
 {
 	struct reclist l;
-	int i;
+	int i, kept = 0;
 	list_recordings(&l);
-	for (i = KEEP_RECORDINGS; i < l.n; i++) {
+	for (i = 0; i < l.n; i++) {
 		char p[1100];
+		snprintf(p, sizeof p, "%s/recordings/%s/" JOURNEY_FILE, home, l.names[i]);
+		if (hostfs_exists(p) || kept++ < KEEP_RECORDINGS)
+			continue;
 		snprintf(p, sizeof p, "%s/recordings/%s", home, l.names[i]);
 		hostfs_remove_tree(p);
 	}
+	free(l.names);
+}
+
+/* this program's file, or 0 where the system does not say */
+static FILE *open_self(void)
+{
+#ifdef _WIN32
+	char *exe = 0;
+	return _get_pgmptr(&exe) == 0 && exe ? fopen(exe, "rb") : 0;
+#elif defined(__linux__)
+	return fopen("/proc/self/exe", "rb");
+#else
+	return fopen(self_path, "rb");
+#endif
+}
+
+/* which build this is, for the journey's header: a hash (FNV-1a, 64 bits) of the program's own
+ * file, since a recording is only sure to replay exactly on the build that made it */
+static const char *build_id(void)
+{
+	static char id[17];
+	static unsigned char buf[65536];
+	uint64_t h = 0xcbf29ce484222325ull;
+	size_t n, i;
+	FILE *f = open_self();
+	if (!f)
+		return "unknown";
+	while ((n = fread(buf, 1, sizeof buf, f)) > 0)
+		for (i = 0; i < n; i++)
+			h = (h ^ buf[i]) * 0x100000001b3ull;
+	fclose(f);
+	snprintf(id, sizeof id, "%08lx%08lx", (unsigned long)(h >> 32), (unsigned long)(h & 0xffffffffu));
+	return id;
+}
+
+/* the journey of the session about to start. DIR: its folder; a recording's log is written
+ * there when the setting is on, and a replay is checked against the one there */
+static int open_journey(const char *dir)
+{
+	static char write[1100], against[1100];
+	const char *w = journey_file, *a = 0;
+	if (mode == S_REPLAY) {
+		hostfs_join(against, sizeof against, dir, JOURNEY_FILE);
+		if (hostfs_exists(against))
+			a = against;
+	} else if (!w && mode == S_BLACKBOX && settings.journey) {
+		hostfs_join(write, sizeof write, dir, JOURNEY_FILE);
+		w = write;
+	}
+	if (!w && !a)
+		return 0;
+	/* a log that cannot be made stops only a run that was asked for one */
+	return u6_journey_open(w, a, build_id()) != 0 && journey_file ? -1 : 0;
 }
 
 /* the saved game the session starts from: the home's SAVEGAME, else the game folder's */
@@ -225,7 +308,7 @@ int session_start_file(const char *home_dir, const char *file)
 	osi_set_replay(1);
 	osi_set_replay_speed(0);
 	mode = S_REPLAY;
-	return 0;
+	return journey_file ? u6_journey_open(journey_file, 0, build_id()) : 0;
 }
 
 int session_start(const char *home_dir, const char *replay, const char *replay_out,
@@ -264,7 +347,7 @@ int session_start(const char *home_dir, const char *replay, const char *replay_o
 		osi_set_replay(1);
 		mode = S_REPLAY;
 		plat_log("replaying %s", replay_dir);
-		return 0;
+		return open_journey(replay_dir);
 	}
 	if (record || black_box) {
 		char stage[1100], recs[1100];
@@ -289,9 +372,11 @@ int session_start(const char *home_dir, const char *replay, const char *replay_o
 		} else {
 			u6_rp_set_blackbox(rec_file);
 			mode = S_BLACKBOX;
-			prune_recordings();
+			if (!settings.journey)
+				prune_recordings();
 		}
 		catch_faults();
+		return open_journey(rec_dir);
 	}
 	return 0;
 }
@@ -299,6 +384,9 @@ int session_start(const char *home_dir, const char *replay, const char *replay_o
 void session_end(void)
 {
 	rp_blackbox_close(0);	/* a recording's last runs and its header (none: nothing) */
+	/* a replay the player closed, or left for another, did not reach the end of its log */
+	if (u6_journey_close(mode == S_REPLAY && !plat_quit_requested() && !leaving))
+		replay_differs = 1;
 	if (temp_home && game_home[0] && strcmp(game_home, home)) {
 		hostfs_remove_tree(game_home);
 		temp_home = 0;
@@ -318,6 +406,7 @@ static void restart(const char *opt, const char *val)
 	if (val)
 		argv[n++] = (char *)val;
 	argv[n] = 0;
+	leaving = 1;
 	session_end();
 	plat_shutdown();
 	session_exec(self_path, argv);
@@ -373,6 +462,7 @@ void session_take_over(void)
 {
 	if (mode == S_REPLAY && rp_take_over()) {
 		osi_set_replay(0);
+		u6_journey_close(0);	/* what follows is not the recording's */
 		took_over = 1;
 	}
 }

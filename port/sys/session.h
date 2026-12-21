@@ -14,6 +14,12 @@ int session_start(const char *home_dir, const char *replay, const char *replay_o
  * home folder, the dumps written there (tools/replay.py's run_port, tools/rp.py port) */
 int session_start_file(const char *home_dir, const char *file);
 void session_end(void);
+/* --journey: the Hero's journey log goes to FILE, whatever the session is (a replay's too).
+ * Before session_start */
+void session_set_journey(const char *file);
+/* after session_end: whether a replay left the journey its recording logged, or stopped before
+ * its end */
+int session_replay_differs(void);
 /* the home before the session starts (the settings screen, character creation) */
 void session_set_home(const char *dir);
 const char *session_home(void);

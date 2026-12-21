@@ -397,6 +397,7 @@ static void FixRebuildCache(void) {
 	DrawSkyBar();
 	PassTime(0);
 	PartyExit(x, y, z, withAnimation);
+	HOOK_JOURNEY(JRN_TELEPORT);
 }
 
 /*enter dungeon/use ladder: move the party one level up or down
@@ -445,12 +446,14 @@ static void FixRebuildCache(void) {
 		PassTime(0);
 	}
 	PartyExit(MapX, MapY, MapZ, 2);
+	HOOK_JOURNEY(JRN_LEVEL);
 	MUS_PlayAreaSong();
 }
 
 /*travel through a moongate to the place of moonstone #gateIdx
   (stay in place if that moonstone has no position)*/
 /*C_101C_0A3A*/GateTravel(int16 gateIdx/*bp06*/) {
+	HOOK_JOURNEY(JRN_MOONGATE);
 	if(InCombat)
 		COMBAT_breakOff();
 	if(MoonstonePos[gateIdx][0] || MoonstonePos[gateIdx][1] || MoonstonePos[gateIdx][2])
@@ -538,6 +541,7 @@ static void FixRebuildCache(void) {
 	MUS_PlayAreaSong();
 	StatusDirty = 1;
 	MoveAppliesTerrain = 1;
+	HOOK_JOURNEY(JRN_RESURRECT);
 }
 
 /*12-bit index of the chunk containing tile (x, y, z)

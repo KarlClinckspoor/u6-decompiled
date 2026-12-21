@@ -93,7 +93,7 @@ usual GOG folders.
 - **F11**: the settings screen; the game is paused while it is open.
   - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling.
   - Sound: the PC speaker effects and their volume; the music and its volume.
-  - Game: the game folder, recording on/off, the main menu at start, show the screen at
+  - Game: the game folder, recording on/off, the Hero's journey on/off, the main menu at start, show the screen at
     start, New game (your
     saved game moves to `backups/` and the game folder's own, as installed, comes back).
   - Replay: the recordings, to watch; while one plays, its speed and "take over".
@@ -149,7 +149,8 @@ how they are built (port-only lines in SRC, so GAME.EXE stays identical) and how
 
 Every session is recorded (unless turned off), the black box: `recordings/YYYYMMDD-HHMMSS/`
 in the home folder holds `RECORD.OUT` and `stage/`, a copy of the saved game the session
-started from. The newest five are kept. The game's exit, closing the window and a crash all
+started from. All are kept while the Hero's journey (below) is on, as it is by default; with it
+off, the newest ten, and those the journey logged. The game's exit, closing the window and a crash all
 close the recording, so a crash can be replayed up to the moment it happened. A replay copies
 `stage/` into a temporary folder (your own save is never touched) and feeds the game the
 recorded inputs; the port exits at the end of the recording, unless you take over (F11,
@@ -183,6 +184,37 @@ A `--record` session also writes the state dumps (`STATE.OUT`, docs/replay.md) a
 mouse button change and at its end; its replay with `--out` writes the same dumps, and
 `tools/replay.py compare` (or `python tools/rp.py port-self OUT`) compares them.
 
+### The Hero's journey
+
+With "Hero's journey" on (the settings screen's Game tab; `journey=` in `u6port.cfg`; on by
+default), each recorded session also writes `journey.jsonl` beside its `RECORD.OUT`: where the
+party was on every turn, for drawing the journey on a map. The first line names the fields and
+the build (a hash of the program). Each other line is one entry:
+
+    [turn, event, x, y, z, time, type, party, rng]
+    [118,"turn",307,349,0,"0161-07-04 08:13",410,4,2882339]
+
+- `event`: `turn` (a turn ended), `start`, `save`, `restore`, `teleport` and `level` (the new
+  place, after a teleport or a ladder, hole or entrance), `moongate` and `redgate` (the old
+  place; a `teleport` follows), `orb` (the Orb of the Moons made a gate), `death`,
+  `resurrect`, `ending`.
+- `x`, `y`, `z`: the vehicle's place when aboard; in combat the Avatar's; otherwise that of the
+  member the player leads with. `type`: that object's type, so a ship, skiff or balloon shows.
+- `rng`: the random generator's state, which two different runs do not share for long.
+
+Any recording gives its journey later, also one made with the journey off:
+
+    u6 --replay REC --speed 0 --hidden --journey FILE
+
+A replay of a recording that has a `journey.jsonl` is checked against it, entry by entry. The log
+(`u6port.log`, and stderr) says that it matches, or the first turn where it differs, and the
+port then exits with code 3. A recording is only sure to replay exactly on the build that made
+it: a later one replays it the same unless it changes how the game plays or what it reads.
+
+The hooks are `HOOK_JOURNEY` in `SRC/hookgame.h`, nothing in the DOS builds, and
+`port/game/journey.c`, which only reads the game's variables, so the log does not change a game
+or its replay.
+
 ## Options
 
     --data DIR          the game folder (remembered)
@@ -190,6 +222,7 @@ mouse button change and at its end; its replay with `--out` writes the same dump
     --replay REC        play a recording (a folder, or a name in recordings/)
     --out DIR           with --replay: run it in DIR and write its dumps there (tests)
     --speed N           replay speed: 1, 2, 4, 8, or 0 for as fast as possible
+    --journey FILE      write the Hero's journey to FILE, of a replay too
     --record DIR        record this session into DIR, with dumps; F9 ends it (tests)
     --dos-replay FILE   replay a RECORD.OUT (the replay DOS build's or the port's) from the
                         saved game in --home, writing STATE.OUT there (docs/replay.md)

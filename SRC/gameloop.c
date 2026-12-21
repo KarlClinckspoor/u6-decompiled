@@ -1149,6 +1149,7 @@ Exits on <ALT+X>/<CTRL+Q>/<CTRL+E> confirmed (ch == 0x12D).*/
 	int16 goto_x, goto_y, goto_z, member;
 
 	CON_printf(/*040E*/"%s:\n%>", Names[Active]);
+	HOOK_JOURNEY(JRN_START);
 	do {
 		RefreshStatus();
 
@@ -1536,6 +1537,7 @@ C_262D:
 			/*NPCs and the rest of the world take their turn*/
 			RunNPCTurns();
 			ProcessEruption();
+			HOOK_JOURNEY(JRN_TURN);
 			if(ch != CMD_DIRECTION)
 				PromptFlag = 1;
 			if(PromptFlag) {

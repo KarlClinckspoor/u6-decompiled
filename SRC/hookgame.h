@@ -62,3 +62,26 @@ void far rp_exec(void);
 #else
 #define RECORD_VAR(id, lv) ((lv) = RECORDED(id, (lv)))
 #endif
+
+/* HOOK_JOURNEY(event): a statement, `HOOK_JOURNEY(JRN_SAVE);`, where the port's Hero's journey
+   log (port/game/journey.c) takes the party's place: nothing in both DOS builds (an empty
+   statement, no code; the gate proves it). It only reads the game's variables, so a replay
+   with the log and one without are the same. The names in journey.c follow this order. */
+#ifdef __TURBOC__
+#define HOOK_JOURNEY(event)
+#else
+enum {
+	JRN_START,      /* GameLoop begins */
+	JRN_TURN,       /* the other actors had their turns: the player is asked again */
+	JRN_SAVE, JRN_RESTORE,
+	JRN_TELEPORT,   /* after PartyTeleport: the new place */
+	JRN_LEVEL,      /* after a ladder, hole or dungeon entrance: the new place */
+	JRN_MOONGATE, JRN_REDGATE,      /* entered: the old place; a JRN_TELEPORT follows */
+	JRN_ORB,        /* the Orb of the Moons made a red gate */
+	JRN_DEATH,      /* the Avatar died: where */
+	JRN_RESURRECT,  /* after PartyResurrect (a death, or the Help spell) */
+	JRN_ENDING      /* the game is won: END.EXE follows */
+};
+void u6_journey(int event);
+#define HOOK_JOURNEY(event) u6_journey(event)
+#endif

@@ -318,6 +318,7 @@ and clear its last line with the background color*/
 		COMBAT_breakOff();
 	PassTime(0);
 	PromptFlag = 1;
+	HOOK_JOURNEY(JRN_RESTORE);
 }
 
 /*Load game: read "schedule", "basetile" and the saved state in
@@ -452,6 +453,7 @@ a vehicle are put back on the map for the time of the save)*/
 			InsertObj(Party[i], 0, INVEN);
 	}
 	StatusDirty ++;
+	HOOK_JOURNEY(JRN_SAVE);
 }
 
 /*draw tile ftile over background tile btile at screen (x,y)
