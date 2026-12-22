@@ -17,14 +17,16 @@
  * a virtual clock that each wait advances by one tick, paced to the replay's speed.
  *
  * The busy loops (DELAY_CXAX in SOUND.INC) count CX*AX iterations of "dec word; jnz",
- * calibrated by CpuSpeed: OSI_lowInit counted N iterations of a loop of the same cost
- * during one tick and set CpuSpeed = N*18/750, so an iteration lasts
- * 1 tick * 18 / (750 * CpuSpeed). osi_spin_ns waits that long in real time. These loops
+ * calibrated by CpuSpeed: OSI_lowInit counted N iterations of a loop of its own during one
+ * tick and set CpuSpeed = N*18/750, so an iteration of that one lasts
+ * 1 tick * 18 / (750 * CpuSpeed). DELAY_CXAX's is shorter, two instructions against three:
+ * osi_cost below. osi_spin_ns waits that long in real time. These loops
  * read nothing the game decides on, so they are not recorded; under replay they return
  * at once.
  */
 #include "osi.h"
 #include "video.h"
+#include "spkwav.h"
 #include "dosint.h"
 #include "plat.h"
 
@@ -186,6 +188,8 @@ void OSI_delay(int ticks)
 		osi_wait_tick(t);
 	}
 	delay_base = t;
+	if (osi_replaying())
+		spkwav_delay(want);
 	osi_poll_idle(1);
 }
 
@@ -201,10 +205,29 @@ uint64_t osi_loop_ns(uint64_t iterations)
 	return (iterations / div) * (TICK_NS * 18ull) + (iterations % div) * (TICK_NS * 18ull) / div;
 }
 
-void osi_spin_loops(uint64_t iterations)
+/* What the delay loops cost against the loop OSI_lowInit counts (INC, CMP, JZ), in CPU clocks.
+ * osi_cost_286, the default, is counted from the 80286's instruction timings without wait
+ * states (the count: 7 + 6 + 11; DEC, JNZ: 7 + 11), an estimate: no real machine was measured.
+ * What the game does between two sounds' calls costs nothing in it.
+ * osi_cost_dosbox is DOSBox-X's CPU at 3000 instructions a ms: a clock an instruction, and a
+ * few for a step's port accesses (measured: the used bell's 16000 steps last 715.4 ms), and
+ * about what the game does between two OSI_sDelay of a sound (a missile's; a protection field's less).
+ * With it the port's sound can be compared with DOSBox's (tools/soundcmp.py) */
+const struct osi_cost osi_cost_286 = {24, 18, 12, 147, 76, 100};
+const struct osi_cost osi_cost_dosbox = {3, 2, 3, 37, 23, 71};
+const struct osi_cost *osi_cost = &osi_cost_286;
+
+uint64_t osi_delay_ns(uint16_t cx, uint16_t ax, uint32_t extra)
 {
-	osi_loop_count += iterations;
-	osi_spin_ns(osi_loop_ns(iterations));
+	uint64_t clocks = osi_cxax_loops(cx, ax) * osi_cost->loop +
+	                  (uint64_t)(cx ? cx : 0x10000u) * osi_cost->outer + extra;
+	return osi_loop_ns(clocks) / osi_cost->count;
+}
+
+void osi_spin_delay(uint16_t cx, uint16_t ax, uint32_t extra)
+{
+	osi_loop_count += osi_cxax_loops(cx, ax);
+	osi_spin_ns(osi_delay_ns(cx, ax, extra));
 }
 
 /* The real time the original's busy loops have reached, on the plat_ms clock, in ns. A
@@ -225,8 +248,12 @@ void osi_spin_ns(uint64_t ns)
 {
 	uint64_t now;
 
-	if (ns == 0 || osi_replaying())
+	if (ns == 0)
 		return;
+	if (osi_replaying()) {
+		spkwav_spin(ns);
+		return;
+	}
 	now = (uint64_t)plat_ms() * 1000000u;
 	if (spin_clock_ns + SPIN_RESYNC_NS < now)
 		spin_clock_ns = now;
@@ -268,7 +295,7 @@ void OSI_sDelay(int speedIndex, int count)
 	}
 	if (cx)
 		ax = (uint16_t)(ax >> ((cx & 0xFF) & 31));
-	osi_spin_loops(osi_cxax_loops((uint16_t)count, ax));
+	osi_spin_delay((uint16_t)count, ax, osi_cost->call);
 }
 
 /* ---- busy polling ----

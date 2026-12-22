@@ -84,16 +84,27 @@ quits (`dos_exit`). The game calls OSI_delay(1) once per animation frame
 
 DOS: `DELAY_CXAX` (SOUND.INC) runs `dec word [lo] / jnz` AX times inside a CX loop (0
 standing for 65536). It is calibrated by `CpuSpeed` (D_2FC6): `OSI_lowInit` counts the
-iterations N of a loop of the same kind during one tick and sets `CpuSpeed = N*18/750`
+iterations N of another loop (`inc word / cmp word / jz`) during one tick and sets `CpuSpeed = N*18/750`
 (that MUL/DIV itself overflows — a divide error — on machines doing more than 2.7 million
-iterations a tick, i.e. fast 486s and up). One iteration therefore lasts
-1 tick · 18 / (750 · CpuSpeed), and the routines are written in those units:
+iterations a tick, i.e. fast 486s and up). One iteration of that loop therefore lasts
+1 tick · 18 / (750 · CpuSpeed). One of `DELAY_CXAX` is shorter, two instructions against
+three. The port counts both in clocks of an 80286 without wait states (`osi_cost_286` in
+timer.c): 24 for the calibration's, 18 for the delay's, 12 for its outer loop's, and the rest
+of each step. At the default CpuSpeed:
 
 | call | iterations | duration |
 |---|---|---|
-| `OSI_sDelay(i, n)` | n · (CpuSpeed >> shift[i]) | n · 1.318 ms >> shift |
-| `OSI_playNoise` step s | s · (CpuSpeed >> 4) | s · 82 µs |
-| `OSI_playWavedNote` step, tempo t | t · (CpuSpeed / 24) | t · 54.9 µs (1/1000 tick) |
+| `OSI_sDelay(i, n)` | n · (CpuSpeed >> shift[i]) | n · 0.99 ms >> shift |
+| `OSI_playNoise` step s | s · (CpuSpeed >> 4) | s · 62 µs + 8 µs |
+| `OSI_playWavedNote` step, tempo t | t · (CpuSpeed / 24) | t · 41 µs + 4 µs |
+
+These are counted from the instruction timings, not measured on a real machine. DOSBox-X, where
+an instruction is a clock, gives a waved note's step nearly the same (44.7 µs).
+`tools/soundcmp.py` records the sessions of `tests/replay/sounds.toml` in DOSBox-X with the
+speaker captured, replays them in the port (`--speaker-wav`) and compares the waveforms; with
+`--dosbox-cpu` (`osi_cost_dosbox`) the port's sounds follow DOSBox's. Until 2026-12-22 the port
+took both loops as equally long: its sounds lasted 20 to 40% too long and its bells and
+instruments were three semitones low.
 
 `OSI_sDelay`'s shift table `D_3066` is a table of words indexed with a *byte* offset
 (index 1 reads shift 0, index 8 reads shift 2: the game uses 1 and 8).
@@ -101,11 +112,11 @@ iterations a tick, i.e. fast 486s and up). One iteration therefore lasts
 Port: `OSI_lowInit` sets `CpuSpeed = osi_cpu_speed` (default 1000, a 286/16 class
 machine) instead of measuring it, so that it is the same on every run. The loops count
 their iterations exactly as the original (`osi_cxax_loops`) and wait the corresponding real
-time (`osi_spin_loops` → `osi_spin_ns`), so their durations do not depend on the chosen
-CpuSpeed except for rounding (and the quirks: CpuSpeed < 100 gives waved notes no delay,
+time (`osi_spin_delay` → `osi_spin_ns`), so their durations depend on the chosen CpuSpeed
+only through rounding and the clocks around the loops (and the quirks: CpuSpeed < 100 gives waved notes no delay,
 3072..6143 a negative `CBW` tempo, >= 6144 a divide error, all reproduced).
 `osi_spin_ns` keeps a running target time: consecutive short delays (noise steps of
-82 µs) accumulate and are waited for when the target is ahead of `plat_ms()`; after a pause
+70 µs) accumulate and are waited for when the target is ahead of `plat_ms()`; after a pause
 (more than 20 ms behind) it restarts from now. It sleeps while more than 3 ms remain,
 busy-waits the rest, and calls `plat_pump()` at most once per host millisecond. These loops
 read nothing the game decides on, so they are not recorded; under replay they return at

@@ -106,18 +106,18 @@ static const struct {
 	double ms;		/* from the first to the last change of the level, about */
 	int min_edges;		/* rises of the level it must have */
 } effects[] = {
-	{"bump", bump, 13.2, 4},
-	{"clock tick", tick, 4.0, 11},
-	{"spell success", success, 13.2, 25},
-	{"fountain", fountain, 2.5, 1},
-	{"water wheel", wheel, 4.9, 1},
-	{"missile", missile, 12.2, 9},
-	{"earthquake", quake, 13.2, 1},
-	{"hit", hit, 65.9, 60},
-	{"struggle", struggle, 577, 100},
-	{"melee swing", swing, 197.7, 90},
-	{"spell failed", fail, 65.9, 80},
-	{"chime", chime, 108, 90},
+	{"bump", bump, 9.9, 3},
+	{"clock tick", tick, 3.0, 8},
+	{"spell success", success, 9.9, 18},
+	{"fountain", fountain, 1.9, 1},
+	{"water wheel", wheel, 3.7, 1},
+	{"missile", missile, 9.4, 9},
+	{"earthquake", quake, 10.1, 1},
+	{"hit", hit, 56.0, 50},
+	{"struggle", struggle, 490, 85},
+	{"melee swing", swing, 148.6, 68},
+	{"spell failed", fail, 49.7, 60},
+	{"chime", chime, 90.7, 90},
 };
 
 static void begin(double phase)
@@ -132,7 +132,7 @@ static void begin(double phase)
 
 /* The same changes rendered in one piece, all of them known: what the callbacks must give.
  * (A noise differs each time, and a short one can be a single click: its lowest pitch's half
- * period, 5 ms, is longer than the fountain's 2.5.) */
+ * period, 5 ms, is longer than the fountain's 1.9.) */
 static void render_reference(void)
 {
 	int i;
@@ -217,8 +217,11 @@ int main(void)
 				if (jitter) {	/* stretched where a callback came early */
 					check(effects[i].name, fabs(ms - ref) < 14,
 					      "length differs from the reference's, ms", ms - ref);
-					check(effects[i].name, abs(e - eref) <= 14 + eref / 4,
-					      "rises differ from the reference's", e - eref);
+					check(effects[i].name, eref - e <= 14 + eref / 4,
+					      "rises lost against the reference's", e - eref);
+					/* what stretches it is a tone held, of a noise up to 25 kHz */
+					check(effects[i].name, e - eref <= 14 + eref / 4 + 25 * fmax(ms - ref, 0),
+					      "more rises than the reference's and its stretch give", e - eref);
 				} else {
 					check(effects[i].name, worst_sample() <= AMP / 50,
 					      "samples differ from the reference's", worst_sample());
@@ -228,6 +231,8 @@ int main(void)
 				printf("  %-14s %6.1f-%.1f ms (programmed %.1f), %d-%d rises\n",
 				       effects[i].name, lo, hi, effects[i].ms, emin, emax);
 			check(effects[i].name, emin >= effects[i].min_edges, "too few changes heard", emin);
+			if (pass == 0 && effects[i].ms > 40)
+				check(effects[i].name, lo > effects[i].ms * 0.95 - 5, "too short", lo);
 			/* an uneven callback may stretch it */
 			check(effects[i].name, hi < effects[i].ms * 1.05 + 1 + (jitter ? 14 : 0), "too long", hi);
 		}
@@ -257,7 +262,7 @@ int main(void)
 	advance(200);
 	{
 		double ms = measure(&e);
-		check("two ticks", ms > 20 && ms < 22.5, "extent in ms", ms);
+		check("two ticks", ms > 14.8 && ms < 17, "extent in ms", ms);
 	}
 
 	/* a full queue ends in the right state */

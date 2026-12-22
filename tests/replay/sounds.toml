@@ -1,0 +1,121 @@
+# Sessions beside the game's sound emitters, for tools/soundcmp.py: the PC speaker's sound in DOS
+# against the port's, as waveforms. The same format as sessions.toml (`setup`, `feed`, `keys`);
+# `from` takes another session's setup and keys from there. They have no goldens and rp.py does
+# not run them: soundcmp.py records each in DOS and replays it in the port.
+# The emitters are the map's own (music.c's MUS_AddAmbientSource lists the types); only the nearest
+# one plays, so each session stands where one kind is nearest.
+
+# Ambient sounds: some passes beside each
+[clock]             # (365, 362), and the hour struck: five minutes to three
+feed = 40
+setup = ["teleport 364 362 0", "set Time_H 14", "set Time_M 55"]
+keys = "space space space space space space space space space space space space"
+
+[fountains]         # (309, 378)
+feed = 40
+setup = ["teleport 309 380 0"]
+keys = "space space space space down space space down space space"
+
+[fireplace]         # (370, 337), in a house
+feed = 40
+setup = ["teleport 370 338 0"]
+keys = "space space space space space space space space"
+
+[forge]             # (347, 379)
+feed = 40
+setup = ["teleport 347 380 0"]
+keys = "space space space space space space space space"
+
+[cookfire]          # (364, 376)
+feed = 40
+setup = ["teleport 364 377 0"]
+keys = "space space space space space space space space"
+
+[waterwheel]        # (684, 99) and (684, 100)
+feed = 40
+setup = ["teleport 686 100 0 force"]
+keys = "space space space space space space space space"
+
+[firefield]         # (189, 126), a dungeon
+feed = 40
+setup = ["teleport 190 125 2"]
+keys = "space space space space space space space space"
+
+[protection]        # (195..197, 118), a dungeon
+feed = 40
+setup = ["teleport 196 117 2"]
+keys = "space space space space space space space space"
+
+# Used objects
+[bell]              # (360, 397): used, twice
+feed = 40
+setup = ["teleport 360 398 0"]
+keys = "u up enter space space u up enter space space"
+
+# The instruments: every note, put before the castle's gate, out of the bards' hearing. (The
+# direction uses it at once: an enter after it would be the key that ends the playing.)
+[harp]
+feed = 40
+setup = ["teleport 307 352 0", "place 0x9D 307 351 0"]
+keys = "u up 1 2 3 4 5 6 7 8 9 0 esc space space"
+
+[harpsichord]
+feed = 40
+setup = ["teleport 307 352 0", "place 0x9C 307 351 0"]
+keys = "u up 1 2 3 4 5 6 7 8 9 0 esc space space"
+
+[lute]
+feed = 40
+setup = ["teleport 307 352 0", "place 0x9E 307 351 0"]
+keys = "u up 1 2 3 4 5 6 7 8 9 0 esc space space"
+
+[panpipes]
+feed = 40
+setup = ["teleport 307 352 0", "place 0x99 307 351 0"]
+keys = "u up 1 2 3 4 5 6 7 8 9 0 esc space space"
+
+[xylophone]
+feed = 40
+setup = ["teleport 307 352 0", "place 0x128 307 351 0"]
+keys = "u up 1 2 3 4 5 6 7 8 9 0 esc space space"
+
+[bard]              # a musician playing (0x188), who is heard only without a music card
+feed = 40
+setup = ["teleport 290 395 0", "place 0x188 290 394 0"]
+keys = "space space space space space space space space space space space space space space"
+
+# Combat, magic, explosions: sessions.toml's
+[smoke]
+from = "smoke"      # the throne room's fight: swings, hits, blocked steps
+[shrine]
+from = "shrine"     # melee, a crossbow, Magic Arrow, the gargoyles' spells, deaths
+[drake]
+from = "drake"      # the cannon
+[explosion]
+from = "explosion"  # powder kegs
+# (every spell of the game, in parts: DOS runs in real time. `part` = [i, n]: the i-th of n, split
+# where a spell begins; each part starts from the session's saved game)
+[spells1a]
+from = "spells1"
+part = [1, 4]
+[spells1b]
+from = "spells1"
+part = [2, 4]
+[spells1c]
+from = "spells1"
+part = [3, 4]
+[spells1d]
+from = "spells1"
+part = [4, 4]
+[spells2a]
+from = "spells2"
+part = [1, 2]
+[spells2b]
+from = "spells2"
+part = [2, 2]
+[spells3a]
+from = "spells3"
+part = [1, 2]
+[spells3b]
+from = "spells3"
+part = [2, 2]

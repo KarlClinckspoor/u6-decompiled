@@ -6,16 +6,16 @@
  * themselves with the busy loop DELAY_CXAX calibrated by CpuSpeed (timer.c):
  *
  *   OSI_playNote(f, d)      OSI_sound(f) if SoundFlag, OSI_sDelay(1, d), OSI_nosound().
- *                           d units of CpuSpeed iterations: 1.318 ms each.
+ *                           d units of CpuSpeed iterations: 0.99 ms each.
  *   OSI_playNoise(s, n, m)  speaker on; repeat: a new pseudo-random frequency in
  *                           [100, m] (own 16-bit generator, seed 7664h), wait s units of
- *                           CpuSpeed/16 iterations (82 us), until s*steps >= n (signed).
+ *                           CpuSpeed/16 iterations (62 us, and 8 a step), until s*steps >= n (signed).
  *   OSI_playWavedNote(inc, tempo, count, threshold, sweep)
  *                           a 1-bit phase accumulator: the divisor is set to 3Ch (19.9 kHz,
  *                           a carrier above hearing) and for count steps: acc += inc,
  *                           speaker on if acc > threshold (unsigned) else off,
  *                           threshold += sweep, wait tempo * (CpuSpeed/24) iterations
- *                           (1/1000 tick = 54.9 us). The audible sound is the on/off
+ *                           (41 us, and 4 a step). The audible sound is the on/off
  *                           pattern: a pulse wave of frequency inc/65536 * the step rate
  *                           whose duty cycle sweeps. With SoundFlag off it only waits.
  *
@@ -33,6 +33,7 @@
 #include "osi.h"
 #include "dosint.h"
 #include "plat.h"
+#include "spkwav.h"
 
 static uint16_t pit_div;          /* channel 2 count; 0 = 65536 */
 static int gate;                  /* port 61h bits 0-1 */
@@ -53,6 +54,8 @@ static void speaker_apply_at(uint64_t ns)
 	uint32_t state = (uint32_t)on << 16 | (on ? pit_div : 0);
 	uint64_t clock;
 
+	if (osi_replaying())
+		spkwav_pit(ns, pit_div, gate);	/* a test's: the replay's sound, to a file */
 	if (state == last_out)
 		return;
 	clock = osi_spin_clock();
@@ -147,7 +150,7 @@ void OSI_playNoise(int step, int length, int maxFrequency)
 		f = (uint16_t)(ax % cx + 100u);
 		set_divisor(freq_divisor(f, "OSI_playNoise"));
 		noise_acc = (uint16_t)(noise_acc + (uint16_t)step);
-		osi_spin_loops(osi_cxax_loops((uint16_t)step, (uint16_t)(CpuSpeed >> 4)));
+		osi_spin_delay((uint16_t)step, (uint16_t)(CpuSpeed >> 4), osi_cost->noise);
 	} while ((int16_t)noise_acc < (int16_t)length);
 	set_gate(0);
 }
@@ -174,7 +177,7 @@ void OSI_playWavedNote(int increment, int tempo, int count, int threshold, int s
 	set_divisor(0x3C);
 	/* each step waits DELAY_CXAX(tempo, D_3090) when D_3090 != 0 */
 	step_loops = d3090 ? osi_cxax_loops((uint16_t)tempo, d3090) : 0;
-	step_ns = d3090 ? osi_loop_ns(step_loops) : WAVE_STEP_MIN_NS;
+	step_ns = d3090 ? osi_delay_ns((uint16_t)tempo, d3090, osi_cost->wave) : WAVE_STEP_MIN_NS;
 	if (step_ns == 0)
 		step_ns = 1;
 	window = (uint32_t)(WAVE_WINDOW_NS / step_ns);
@@ -184,10 +187,8 @@ void OSI_playWavedNote(int increment, int tempo, int count, int threshold, int s
 	if ((uint8_t)SoundFlag == 0) {
 		/* the same loop without sound: only the time passes (LOOP: 0 means 65536) */
 		uint32_t steps = cx ? cx : 0x10000u;
-		if (d3090)
-			osi_spin_loops(step_loops * steps);
-		else
-			osi_spin_ns(step_ns * steps);
+		osi_loop_count += step_loops * steps;
+		osi_spin_ns(step_ns * steps);
 		return;
 	}
 	prev = gate;
@@ -210,10 +211,8 @@ void OSI_playWavedNote(int increment, int tempo, int count, int threshold, int s
 		if (osi_sound_trace)
 			osi_sound_trace(2, (uint16_t)(edges > 0xFFFF ? 0xFFFF : edges));
 		n = n < window ? n + 1 : window;   /* steps done */
-		if (d3090)
-			osi_spin_loops(step_loops * n);
-		else
-			osi_spin_ns(step_ns * n);
+		osi_loop_count += step_loops * n;
+		osi_spin_ns(step_ns * n);
 	} while (cx != 0);
 	set_gate(0);
 }

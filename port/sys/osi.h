@@ -173,9 +173,15 @@ uint32_t osi_ticks_live(void);
 void osi_wait_tick(uint32_t seen);  /* one pass of a tick wait (seen: the tick read): pump, sleep */
 void osi_spin_ns(uint64_t ns);      /* wait ns of real time (busy loops of the original) */
 uint64_t osi_spin_clock(void);      /* when the next osi_spin_ns starts, on plat_ms's clock, in ns */
-uint64_t osi_loop_ns(uint64_t iterations);  /* duration of delay loop iterations */
+uint64_t osi_loop_ns(uint64_t iterations);  /* duration of iterations of the loop CpuSpeed counts */
 uint64_t osi_cxax_loops(uint16_t cx, uint16_t ax);  /* DELAY_CXAX's count (0 = 65536) */
-void osi_spin_loops(uint64_t iterations);   /* wait that many delay loop iterations */
+/* CPU clocks: an iteration of the loop CpuSpeed counts, of DELAY_CXAX's inner loop, of its outer
+ * one, and the rest of a step of OSI_playNoise, of a step of OSI_playWavedNote and of a call of
+ * OSI_sDelay */
+struct osi_cost {uint8_t count, loop, outer, noise, wave, call;};
+extern const struct osi_cost osi_cost_286, osi_cost_dosbox, *osi_cost;
+uint64_t osi_delay_ns(uint16_t cx, uint16_t ax, uint32_t extra);  /* DELAY_CXAX's duration, extra clocks more */
+void osi_spin_delay(uint16_t cx, uint16_t ax, uint32_t extra);    /* wait that long */
 extern uint64_t osi_loop_count;     /* delay loop iterations so far (tests) */
 void osi_poll_idle(int gotSomething);       /* a key/mouse poll: throttles busy polling */
 uint16_t osi_seed_from_time(uint8_t hour, uint8_t minute, uint8_t second, uint8_t hundredths);

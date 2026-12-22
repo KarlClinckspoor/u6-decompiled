@@ -13,6 +13,7 @@
 #include "osi.h"
 #include "fixes.h"
 #include "video.h"
+#include "spkwav.h"
 #include "plat.h"
 #include "hostfs.h"
 #include "overlay.h"
@@ -177,6 +178,7 @@ void port_exit(int code)
 		write_screenshot(screenshot_path);
 	video_pump();	/* the frames up to the end */
 	video_close();
+	spkwav_close();
 	session_end();
 	if (!code && session_replay_differs())
 		code = 3;
@@ -294,6 +296,8 @@ static void usage(void)
 		"                      mouse, in the game's pixels: MS:mouse:X,Y, MS:click:X,Y, MS:rclick:X,Y\n"
 		"  --farcore N         farcoreleft() at most N (tests: DOS's, so that DOS replays it)\n"
 		"  --video FILE        the session as a video (ffmpeg, or U6_FFMPEG), at the game's pace\n"
+		"  --speaker-wav FILE  a replay's PC speaker as a WAV file, on the replay's clock (tests)\n"
+		"  --dosbox-cpu        the sounds' delay loops last as on DOSBox's CPU (tests: tools/soundcmp.py)\n"
 		"  --feed SCRIPT       keys typed as KEYFEED.COM types them in DOS, counted in the game's\n"
 		"                      keyboard polls: \"GAP:AX ...\" (tests: tools/rp.py port-record)\n"
 		"  --seed N            the random seed (tests: DOS's, from KEYFEED's fixed clock)\n"
@@ -356,6 +360,12 @@ int main(int argc, char **argv)
 		}
 		else if (!strcmp(a, "--farcore")) dos_farcore_cap = strtoul(ARG, 0, 0);
 		else if (!strcmp(a, "--video")) video_path = ARG;
+		else if (!strcmp(a, "--dosbox-cpu")) osi_cost = &osi_cost_dosbox;
+		else if (!strcmp(a, "--speaker-wav")) {
+			audio = 0;	/* the device would take the speaker's changes too */
+			if (spkwav_open(ARG) != 0)
+				return 1;
+		}
 		else if (!strcmp(a, "--cpuspeed")) osi_cpu_speed = (uint16_t)strtoul(ARG, 0, 0);
 		else if (!strcmp(a, "--seed")) {
 			extern int osi_fixed_seed;

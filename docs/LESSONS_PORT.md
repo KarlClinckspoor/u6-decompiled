@@ -248,6 +248,10 @@ A third one stayed unnoticed until 2026-12-22, in the PC speaker's effects:
   compared what the speaker was told, not what came out. Now every change is queued with its
   time and rendered one buffer later through a model of the timer chip
   (`runtime/platform/speaker.c`), and `port/tests/speaker_test.c` checks the samples.
+- **Two loops taken for one.** The delay loops are scaled by a speed measured with another loop,
+  which the port took to cost the same. It costs a third more, so every effect was 20 to 40%
+  too long and the bells and instruments three semitones low. Every loop count was right; only
+  the recorded waveforms, DOS's against the port's (`tools/soundcmp.py`), showed it.
 
 Lesson: when the output sounds wrong, capture what the original sends to the hardware and
 compare that first; it separates "the logic is wrong" from "the delivery is wrong".

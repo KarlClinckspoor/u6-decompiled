@@ -190,3 +190,7 @@ uint32_t rp_value(int id, uint32_t v) { (void)id; return v; }
 unsigned short u6_gr_entry;
 /* port/sys/video.c's hook in timer.c (--video): no video in the tests */
 void video_tick(void) {}
+/* port/sys/spkwav.c's hooks in timer.c and sound.c (--speaker-wav): no file in the tests */
+void spkwav_pit(uint64_t ns, uint16_t divisor, int gate) { (void)ns; (void)divisor; (void)gate; }
+void spkwav_spin(uint64_t ns) { (void)ns; }
+void spkwav_delay(uint16_t ticks) { (void)ticks; }

@@ -4,6 +4,8 @@ What the replay DOS build's runs read (docs/replay.md):
 
 - `sessions.toml`: key scripts for `tools/rp.py record` and `check`, and `[_chargen]`, the
   character creation every run starts from (below).
+- `sounds.toml`: sessions beside the sound emitters and in combat, for `tools/soundcmp.py`, which
+  compares the PC speaker's waveforms in DOS and in the port. They have no goldens.
 - `first.rec`: the first real session's recording (`[first]`; Exhume's layout, `NAME.rec` in
   `[replay] sessions`). `python tools/rp.py check OUT --rec tests/replay/first.rec` replays it
   twice and compares.
