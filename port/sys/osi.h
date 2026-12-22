@@ -172,6 +172,7 @@ uint32_t osi_ticks_live(void);
 /* Internal to port/sys. */
 void osi_wait_tick(uint32_t seen);  /* one pass of a tick wait (seen: the tick read): pump, sleep */
 void osi_spin_ns(uint64_t ns);      /* wait ns of real time (busy loops of the original) */
+uint64_t osi_spin_clock(void);      /* when the next osi_spin_ns starts, on plat_ms's clock, in ns */
 uint64_t osi_loop_ns(uint64_t iterations);  /* duration of delay loop iterations */
 uint64_t osi_cxax_loops(uint16_t cx, uint16_t ax);  /* DELAY_CXAX's count (0 = 65536) */
 void osi_spin_loops(uint64_t iterations);   /* wait that many delay loop iterations */

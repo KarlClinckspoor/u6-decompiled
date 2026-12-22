@@ -215,6 +215,12 @@ static uint64_t spin_clock_ns;
 
 #define SPIN_RESYNC_NS 20000000u   /* behind by more than 20 ms: start again from now */
 
+uint64_t osi_spin_clock(void)
+{
+	uint64_t now = (uint64_t)plat_ms() * 1000000u;
+	return spin_clock_ns + SPIN_RESYNC_NS < now ? now : spin_clock_ns;
+}
+
 void osi_spin_ns(uint64_t ns)
 {
 	uint64_t now;

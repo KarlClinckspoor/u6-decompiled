@@ -19,13 +19,12 @@
  *                           pattern: a pulse wave of frequency inc/65536 * the step rate
  *                           whose duty cycle sweeps. With SoundFlag off it only waits.
  *
- * Port: the speaker is plat_speaker(Hz): a square wave or silence, so these routines keep
- * the speaker's state (divisor, gate) and give plat_speaker the frequency it produces.
- * The waits are osi_spin_ns, in real time. Rapid changes cannot be rendered sample by
- * sample: a waved note is sent as its pulse wave frequency, refreshed every ~4 ms of steps
- * (silence for a stretch where the output never toggles: the carrier alone is
- * inaudible); a noise sends each new frequency, of which the backend hears those that
- * last long enough. Under replay the speaker stays silent and nothing waits.
+ * Port: each change of the divisor or the gate goes to plat_speaker_pit with its time, and
+ * the runtime's speaker.c renders them as the timer chip would, so that the noises, the pulse
+ * waves and the shortest clicks sound as programmed. The waits are osi_spin_ns, in real time;
+ * the changes' times are its clock's, exact to the ns although the host waits in ms. A waved
+ * note gives its steps' times ahead, ~4 ms of them, then waits. Under replay the speaker
+ * stays silent and nothing waits.
  *
  * The arithmetic is the original's: 16-bit divisions that overflow (a frequency below 19
  * Hz, a range of 0 in OSI_playNoise, CpuSpeed >= 6144 in OSI_playWavedNote) were a CPU
@@ -35,29 +34,45 @@
 #include "dosint.h"
 #include "plat.h"
 
-#define PIT_HZ 1193182u
-
 static uint16_t pit_div;          /* channel 2 count; 0 = 65536 */
 static int gate;                  /* port 61h bits 0-1 */
-static uint32_t last_hz = 0xFFFFFFFFu;
+static uint32_t last_out = 0xFFFFFFFFu;  /* the gate << 16 | divisor given last */
+static uint64_t last_at;          /* and its time */
+static uint64_t lead_ns;          /* the sound's clock, ahead of osi_spin_clock */
 static uint16_t noise_seed = 0x7664;   /* D_3098 */
 static uint16_t noise_acc;             /* D_3092: OSI_playNoise's sum of steps, which DOS keeps */
 
 void (*osi_sound_trace)(int what, uint16_t value);
 
-static void out_hz(uint32_t hz)
+#define LATE_NS 2000000u          /* a sound's start may be this late: speaker.c allows it */
+
+/* the speaker's state, from ns after now on */
+static void speaker_apply_at(uint64_t ns)
 {
-	if (osi_replaying())
-		hz = 0;
-	if (hz != last_hz) {
-		last_hz = hz;
-		plat_speaker(hz);
+	int on = gate && !osi_replaying();
+	uint32_t state = (uint32_t)on << 16 | (on ? pit_div : 0);
+	uint64_t clock;
+
+	if (state == last_out)
+		return;
+	clock = osi_spin_clock();
+	if (on && !(last_out >> 16 & 1)) {
+		/* A sound starts. The spin clock may be up to 20 ms behind (work between two
+		 * sounds, which the waits then catch up with): the sound's time is now, or its
+		 * first changes would be too late to be heard. Not while the last sound is still
+		 * ahead of now: it goes on from there. */
+		uint64_t now = (uint64_t)plat_ms() * 1000000u;
+		if (last_at + LATE_NS < now)
+			lead_ns = clock + LATE_NS < now ? now - clock : 0;
 	}
+	last_out = state;
+	last_at = clock + lead_ns + ns;
+	plat_speaker_pit(last_at, pit_div, on);
 }
 
 static void speaker_apply(void)
 {
-	out_hz(gate ? PIT_HZ / (pit_div ? pit_div : 0x10000u) : 0);
+	speaker_apply_at(0);
 }
 
 static void set_gate(int on)
@@ -137,14 +152,14 @@ void OSI_playNoise(int step, int length, int maxFrequency)
 	set_gate(0);
 }
 
-#define WAVE_WINDOW_NS 4000000u   /* refresh the waved note's frequency every ~4 ms */
+#define WAVE_WINDOW_NS 4000000u   /* a waved note's steps are given ~4 ms at a time */
 #define WAVE_STEP_MIN_NS 5000u    /* a step without delay (CpuSpeed < 100): the loop itself */
 
 void OSI_playWavedNote(int increment, int tempo, int count, int threshold, int sweep)
 {
 	uint16_t d3090, bx = (uint16_t)threshold, dx = 0, cx = (uint16_t)count;
 	uint16_t inc = (uint16_t)increment;
-	uint64_t step_ns, step_loops, hz_num;
+	uint64_t step_ns, step_loops;
 	uint32_t window, n, edges;
 	int on, prev;
 
@@ -175,8 +190,6 @@ void OSI_playWavedNote(int increment, int tempo, int count, int threshold, int s
 			osi_spin_ns(step_ns * steps);
 		return;
 	}
-	/* the pulse wave's frequency: inc/65536 cycles per step, folded at half the rate */
-	hz_num = inc <= 0x8000u ? inc : 0x10000u - inc;
 	prev = gate;
 	do {
 		edges = 0;
@@ -188,6 +201,7 @@ void OSI_playWavedNote(int increment, int tempo, int count, int threshold, int s
 			prev = on;
 			bx = (uint16_t)(bx + (uint16_t)sweep);
 			gate = on;
+			speaker_apply_at(step_ns * n);
 			if (osi_sound_trace)
 				osi_sound_trace(3, (uint16_t)on);
 			if (--cx == 0)
@@ -195,10 +209,6 @@ void OSI_playWavedNote(int increment, int tempo, int count, int threshold, int s
 		}
 		if (osi_sound_trace)
 			osi_sound_trace(2, (uint16_t)(edges > 0xFFFF ? 0xFFFF : edges));
-		if (edges)
-			out_hz((uint32_t)((hz_num * 1000000000u) / (step_ns * 65536u)));
-		else
-			out_hz(0);
 		n = n < window ? n + 1 : window;   /* steps done */
 		if (d3090)
 			osi_spin_loops(step_loops * n);

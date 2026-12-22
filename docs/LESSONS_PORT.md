@@ -240,6 +240,15 @@ emulated OPL chip (Nuked OPL3). Two problems, both invisible in the driver's log
   the problem had to be output, not music: a 512-frame (12 ms) buffer ran dry on a busy
   Windows machine. 2048 frames fixed it.
 
+A third one stayed unnoticed until 2026-12-22, in the PC speaker's effects:
+
+- **State read once per buffer.** The callback read the speaker's frequency when it was called,
+  every 46 ms since the bigger buffer. Clock ticks, fountains, fires, bumps and missiles last
+  1 to 13 ms, so most were never heard, and noises became a steady tone or two. The tests
+  compared what the speaker was told, not what came out. Now every change is queued with its
+  time and rendered one buffer later through a model of the timer chip
+  (`runtime/platform/speaker.c`), and `port/tests/speaker_test.c` checks the samples.
+
 Lesson: when the output sounds wrong, capture what the original sends to the hardware and
 compare that first; it separates "the logic is wrong" from "the delivery is wrong".
 

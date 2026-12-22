@@ -88,6 +88,11 @@ void plat_mouse_state(int16_t *x, int16_t *y, uint16_t *buttons) { *x = mx; *y =
 static uint32_t spk_log[65536];
 static uint32_t spk_n;
 void plat_speaker(uint32_t hz) { if (spk_n < 65536) spk_log[spk_n++] = hz; }
+void plat_speaker_pit(uint64_t ns, uint16_t divisor, int gate)
+{
+	(void)ns;
+	plat_speaker(gate ? 1193182u / (divisor ? divisor : 0x10000u) : 0);
+}
 uint32_t stub_speaker_count(void) { return spk_n; }
 uint32_t stub_speaker_at(uint32_t i) { return i < spk_n ? spk_log[i] : 0xFFFFFFFFu; }
 void stub_speaker_clear(void) { spk_n = 0; }

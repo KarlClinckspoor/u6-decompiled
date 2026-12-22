@@ -347,6 +347,11 @@ mouse, speaker log, driver-entry log) and runs:
   clean), record then replay (same ticks and keys, no sleeping, live keys ignored, the
   hand-over to the live clock), dosmem (far heap, foreign pointers) and dosint (drives,
   DAC, execl).
+* **speaker_test** (C): the speaker's effects as samples, through the runtime's `speaker.c`
+  with 2048-frame callbacks on a simulated clock: each effect at 47 positions against the
+  callback must give the same samples as one rendering of all its changes, with the
+  callbacks on time and with the game's clock 15 ms behind; with uneven callbacks, its
+  length within 14 ms.
 * **osilib_diff.py** (Python, unicorn): the original routines from `GAME.EXE` of this
   source's DOS build, relocated and run with DS = DGROUP, against the C:
   RAND (720 000 draws over 12 seeds: result and state after every draw; OSI_timeSeed for
@@ -361,4 +366,4 @@ mouse, speaker log, driver-entry log) and runs:
   swapped IN_AREA extent, a short table clear) are each caught.
 
 All pass. Not covered by the differential tests: real-time behaviour (timing is checked on
-the simulated clock only) and the rendering of sound by the host.
+the simulated clock only) and the host's audio output itself.
