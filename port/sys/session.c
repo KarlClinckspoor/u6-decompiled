@@ -167,17 +167,18 @@ static void prune_recordings(void)
 }
 
 /* this program's file, or 0 where the system does not say */
+#ifdef _WIN32
+static FILE *open_self(void);	/* below, with windows.h */
+#else
 static FILE *open_self(void)
 {
-#ifdef _WIN32
-	char *exe = 0;
-	return _get_pgmptr(&exe) == 0 && exe ? fopen(exe, "rb") : 0;
-#elif defined(__linux__)
+#ifdef __linux__
 	return fopen("/proc/self/exe", "rb");
 #else
 	return fopen(self_path, "rb");
 #endif
 }
+#endif
 
 /* which build this is, for the journey's header: a hash (FNV-1a, 64 bits) of the program's own
  * file, since a recording is only sure to replay exactly on the build that made it */
@@ -489,6 +490,14 @@ void session_apply_settings(void)
 #ifdef _WIN32
 #include <windows.h>
 #include <process.h>
+/* (not _get_pgmptr: Ubuntu's MinGW-w64, which builds the releases, has no such import) */
+static FILE *open_self(void)
+{
+	char exe[1100];
+	DWORD n = GetModuleFileNameA(NULL, exe, sizeof exe);
+	return n && n < sizeof exe ? fopen(exe, "rb") : 0;
+}
+
 /* _execv joins the arguments with spaces: quote the ones that have spaces */
 void session_exec(const char *path, char **argv)
 {
