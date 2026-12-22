@@ -45,6 +45,12 @@ enum {
 	ENH_GROUPED_FINDS,      /* a search lists identical items once: "throwing axes (8x)" */
 	ENH_CHOOSE_GET,         /* Get: the arrow keys choose among a tile's objects */
 	ENH_LOOK_TILE,          /* Look: every object on the tile, repeats grouped */
+	/* a recording names the flags it was played with, so new behaviour gets a new name: changing
+	 * what an old one does would break the recordings made with it */
+	ENH_GET_LIST,           /* choose-get with whole names, immovable objects left out */
+	ENH_CLICK_KEYS,         /* a key clicked in the inventory is used, not readied */
+	ENH_BUMP_DOORS,         /* walking into a door opens it, with the party's key if locked */
+	ENH_GET_TO_BAG,         /* Get puts the item in the container shown in the inventory */
 	FLAG_COUNT
 };
 

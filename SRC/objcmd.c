@@ -486,6 +486,28 @@ static int16 EnhTileObjs(int16 x, int16 y, int16 *list, int16 max) {
 	return n;
 }
 
+/*can Get ever take obj, whoever tries (CmdGet's "Not possible" test)?*/
+static int16 EnhCanTake(int16 obj) {
+	int16 weight = GetWeight(obj) + Encumbrance(obj);
+
+	return obj >= 0x100 && GetType(obj) != OBJ_DRAGON && weight < 10000 &&
+		(weight != 0 || IsWeightPer10Type(GetType(obj)));
+}
+
+/*enhancement get-to-bag: the open container of actor's that the inventory view shows, if obj may
+  go into it (CmdMove's rules); -1 if none*/
+static int16 EnhOpenBag(int16 actor, int16 obj) {
+	int16 bag = InvenOwner;
+
+	if(StatusDisplay != CMD_STAT_EQUIP || Active != StatusMember || bag < 0x100)
+		return -1;
+	if(GetCoordUse(bag) == LOCXYZ || !OBJ_IsInside(bag, actor) || !CanPutInContainer(bag, obj))
+		return -1;
+	if(GetType(bag) == OBJ_VORTEX_CUBE && GetType(obj) != OBJ_MOONSTONE)
+		return -1;
+	return bag;
+}
+
 /*the n objects of list as one phrase, in order, identical single items (same type and frame,
   not a stack) folded into one with their count: "a sword, throwing axes (8x) and 12 arrows"*/
 static void EnhPrintGrouped(int16 *list, int16 n) {
@@ -1033,6 +1055,9 @@ static void EnhPrintGrouped(int16 *list, int16 n) {
 	int16 objTyp, actor;
 	int16 weight, strength, actorX, actorY, dir;
 	int16 idx, tileNum, caught;
+#ifndef __TURBOC__
+	int16 bag = -1;/*enhancement get-to-bag: where the item goes, -1 = the actor's own inventory*/
+#endif
 
 	caught = 0;
 	actor = Party[Active];
@@ -1053,11 +1078,29 @@ static void EnhPrintGrouped(int16 *list, int16 n) {
 #ifndef __TURBOC__
 	/*enhancement choose-get: on a tile with several items the arrow keys step through them,
 	  each shown on a line of its own (the window is narrow), Enter takes the last one shown,
-	  Esc gives up*/
-	if(U6_FIX(ENH_CHOOSE_GET)) {
+	  Esc gives up.
+	  enhancement get-list: the same, but the objects nobody can take (a table) are left out while
+	  there is anything else, and the whole name is on screen before the key is read*/
+	if(U6_FIX(ENH_CHOOSE_GET) || U6_FIX(ENH_GET_LIST)) {
 		int16 here[64], numHere, k, key, savedCooked;
 
-		numHere = EnhTileObjs(GetX(Selection.obj), GetY(Selection.obj), here, 64);
+		if(U6_FIX(ENH_GET_LIST)) {
+			int16 numTake = 0;
+
+			/*the tile pointed at: a large table's own coordinates may be another tile's*/
+			numHere = EnhTileObjs(Selection.x & 0x3ff, Selection.y & 0x3ff, here, 64);
+			/*a damaging object (fire) stays in the list: reaching past it is a choice*/
+			for(k = 0; k < numHere; k ++) {
+				if(EnhCanTake(here[k]) || IsTerrainDamage(TILE_FRAME(here[k])))
+					here[numTake ++] = here[k];
+			}
+			if(numTake)
+				numHere = numTake;/*(none: here[] is as it was)*/
+			if(numTake == 1)
+				Selection.obj = here[0];
+		} else {
+			numHere = EnhTileObjs(GetX(Selection.obj), GetY(Selection.obj), here, 64);
+		}
 		if(numHere > 1) {
 			for(k = 0; k < numHere && here[k] != Selection.obj; k ++);
 			if(k == numHere)
@@ -1067,6 +1110,8 @@ static void EnhPrintGrouped(int16 *list, int16 n) {
 			for(;;) {
 				PrintObjCountOrArticle(here[k]);
 				CON_printf((char *)GetObjectString(here[k]));
+				if(U6_FIX(ENH_GET_LIST))
+					CON_putch0(-1);/*draw the pending line: CON_getch does not for raw keys*/
 				key = CON_getch();
 				if(key == '\r' || key == ' ')
 					break;
@@ -1111,6 +1156,12 @@ chosen:
 	if(Active != StatusMember || StatusDisplay != CMD_STAT_EQUIP)
 		STAT_ComputeWeights(Party[Active]);
 	objTyp = GetType(Selection.obj);
+#ifndef __TURBOC__
+	if(U6_FIX(ENH_GET_TO_BAG) && !(objTyp == OBJ_TORCH && GetFrame(Selection.obj) == 1))
+		bag = EnhOpenBag(actor, Selection.obj);
+	if(bag >= 0)
+		STAT_ComputeWeights(actor);/*(they are the shown bag's: the limit is on all he carries)*/
+#endif
 	/*weight 0 (except light reagents/gold) or 10000 (255 in the table)
 	means "can not be taken"; a character carries 2 x STR stones
 	(weights are in tenths of stones)*/
@@ -1125,7 +1176,11 @@ chosen:
 		SubMov(actor, 3);
 		if(QuanType(objTyp) && (objTyp != OBJ_TORCH || GetFrame(Selection.obj) == 0)) {
 			/*stackable: merge into the inventory*/
+#ifndef __TURBOC__
+			if(GiveObj(bag >= 0 ? bag : actor, objTyp, Amount[Selection.obj]) >= 0)
+#else
 			if(GiveObj(actor, objTyp, Amount[Selection.obj]) >= 0)
+#endif
 				DeleteObj(Selection.obj);
 		} else if(objTyp == OBJ_TORCH && GetFrame(Selection.obj) == 1) {
 			/*a lit torch goes directly into a free hand*/
@@ -1141,6 +1196,11 @@ chosen:
 			}
 			InsertObj(Selection.obj, actor, EQUIP);
 		} else {
+#ifndef __TURBOC__
+			if(bag >= 0)
+				InsertObj(Selection.obj, bag, CONTAINED);
+			else
+#endif
 			InsertObj(Selection.obj, actor, INVEN);
 			if(objTyp == OBJ_CANDLE || objTyp == OBJ_CANDELABRA) {
 				SetFrame(Selection.obj, 0);/*doused*/
@@ -1156,6 +1216,11 @@ chosen:
 				SetType(Selection.obj, OBJ_BALLOON_DEFLATED);
 			}
 		}
+#ifndef __TURBOC__
+		if(bag >= 0)
+			;/*(the bag's view is refreshed below)*/
+		else
+#endif
 		if(Active == StatusMember && StatusDisplay == CMD_STAT_EQUIP)
 			STAT_RefreshInventory(Party[StatusMember]);
 		if(!IsOkToGet(Selection.obj) && MapZ == 0) {
@@ -1181,6 +1246,10 @@ chosen:
 		}
 		VIS_UpdateView();
 	}
+#ifndef __TURBOC__
+	if(bag >= 0)
+		STAT_RefreshInventory(InvenOwner);/*taken or not: the sizes and weights shown are the bag's*/
+#endif
 	if(Active != StatusMember)
 		STAT_ComputeWeights(Party[StatusMember]);
 	MouseMode = 0;
@@ -1626,6 +1695,43 @@ c_2237:
 		}
 	}
 }
+
+#ifndef __TURBOC__
+/*enhancement bump-doors: the party's leader walked (in dir) into (x, y), which is blocked. A closed door
+  there is opened, a locked one if a party member carries its key, bags included (a lock of
+  quality 0 has no key, only lockpicks open it, and those are never tried).
+  Returns 0 if there is no such door (or something lies in the doorway, CmdUse's "Not now!"),
+  1 if it stays shut, 2 if it was opened*/
+int EnhBumpDoor(int16 x, int16 y, int16 dir) {
+	int16 door, top, i, lock;
+
+	top = FindLoc(x, y, MapZ);
+	for(door = top; door >= 0 && !IsDoorType(GetType(door)); door = NextLoc());
+	if(door < 0 || GetFrame(door) < 4)
+		return 0;
+	if(door != top && !IsDoorType(GetType(top)) && !IsTileIg(TILE_FRAME(top)))
+		return 0;
+	UpdateMoveFrame(Party[Active], dir);
+	CON_printf("Open-%s\n", GetObjectString(door));
+	lock = GetQual(door);
+	if(GetFrame(door) >= 8 && GetFrame(door) < 0xc && lock) {
+		for(i = 0; i < PartySize; i ++) {
+			if(OBJ_FindInContainer(Party[i], OBJ_KEY, lock) >= 0) {
+				UseDoor(door, 1, 0, 0);
+				break;
+			}
+		}
+	}
+	/*as Use does: opened (its trap sprung, if any), or "locked", "magically locked!"*/
+	UseDoor(door, 0, 0, 0);
+	if(GetFrame(door) >= 4)
+		return 1;
+	SubMov(Party[Active], 5);
+	VIS_UpdateView();
+	DisplayTick();
+	return 2;
+}
+#endif
 
 /*use/lock/unlock chest objNum and print the result.
  chest frames: 0 open, 1 closed, 2 locked, 3 magically locked.

@@ -31,5 +31,9 @@ const RtFlag rt_flags[FLAG_COUNT] = {
 	{"grouped-finds", "", "searching a body or a container lists identical items once: \"throwing axes (8x)\""},
 	{"choose-get", "", "Get on a tile with several objects: the arrow keys choose which, Enter takes it"},
 	{"look-tile", "", "Look on a tile with several objects also lists them all, repeats as (2x), (3x)"},
+	{"get-list", "", "Get's choice shows whole names and offers a table only when nothing on it can be taken"},
+	{"click-keys", "", "clicking a key in the inventory uses it and asks on what (it said \"Can't be readied!\")"},
+	{"bump-doors", "", "walking into a closed door opens it; a locked one if anyone in the party has its key"},
+	{"get-to-bag", "", "Get puts the item in the bag open in the inventory view, not beside it"},
 };
 const int rt_fix_count = FIX_COUNT, rt_flag_count = FLAG_COUNT;

@@ -1017,6 +1017,22 @@ c_1922:
 	) {
 		AdvanceBlocked = 1;
 	}
+#ifndef __TURBOC__
+	/*enhancement bump-doors: a straight step into a closed door opens it; the next one goes
+	  through (a held mouse button walks on)*/
+	if(AdvanceBlocked && U6_FIX(ENH_BUMP_DOORS) && !IN_VEHICLE && !(tmp_dir & 1)) {
+		extern int EnhBumpDoor(int16 x, int16 y, int16 dir);/*objcmd.c*/
+		int bumped = EnhBumpDoor(new_x, new_y, tmp_dir);
+
+		if(bumped)
+			PromptFlag = 1;
+		if(bumped == 2) {
+			AdvanceBlocked = 0;
+			ShowQuestBarrierMsg = 0;
+			return;
+		}
+	}
+#endif
 	if(AdvanceBlocked) {
 		/*"bump" sound*/
 		MUS_PlaySfx(1, 0x137);

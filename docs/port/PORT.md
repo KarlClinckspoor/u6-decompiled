@@ -139,7 +139,11 @@ Enhancements, which change what the original does by design, are turned on apart
 - `moonstone-guard` asks before a moonstone is buried;
 - `grouped-finds` lists identical found items once ("throwing axes (7x)");
 - `look-tile` makes Look list everything on a tile;
-- `choose-get` lets the arrow keys choose what Get takes.
+- `choose-get` lets the arrow keys choose what Get takes;
+- `get-list` is `choose-get` with whole names, and tables offered only when nothing else is there;
+- `click-keys` uses a key clicked in the inventory, asking on what;
+- `bump-doors` opens a door walked into, with the party's key if it is locked;
+- `get-to-bag` makes Get fill the bag open in the inventory view.
 
 A session played with fixes is recorded with them and replays with them. What each one does,
 how they are built (port-only lines in SRC, so GAME.EXE stays identical) and how they are tested:

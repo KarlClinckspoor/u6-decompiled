@@ -1683,6 +1683,22 @@ call return CMD_TARGET at once since Selection is already filled*/
 				DrawSlotCursor(1);
 			break;
 			case CMD_READY:/*Ready ...*/
+#ifndef __TURBOC__
+				/*enhancement click-keys: the Use command on this key, as if U had been pressed and
+				  the key chosen (Selection is already the key); it asks "On" what*/
+				if(U6_FIX(ENH_CLICK_KEYS) && GetType(Selection.obj) == OBJ_KEY && PickpocketActive == 0) {
+					DrawSlotCursor(0);
+					FreeAimMode = 0;
+					SelectMode = 1;
+					AimX =
+					AimY = 5;
+					SelectRange = -1;
+					ch = CMD_USE;
+					PendingSelect = 1;
+					endLoop = 1;
+					break;
+				}
+#endif
 				STAT_Ready();
 				DrawSlotCursor(1);
 			break;

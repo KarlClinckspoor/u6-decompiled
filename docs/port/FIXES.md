@@ -92,8 +92,20 @@ the same way.
 | `grouped-finds` | Looking at a body or an open container beside you searches it and lists each object: "a throwing axe, a throwing axe, a throwing axe, …" (throwing weapons come as 6 to 12 separate objects). | Identical items are listed once with their count: "throwing axes (7x), a wooden shield, a leather helm, a chest and 35 gold". The objects still fall onto the tile one by one, as before. |
 | `look-tile` | Look describes only the top object of a tile. | After the description, a line lists everything on the tile, top first, repeats grouped: "Here: 35 gold coins, a chest, a leather helm, a wooden shield, throwing axes (7x) and a dead body." |
 | `choose-get` | Get takes the top object of the tile. | If the tile holds more than one object, Get shows the top one and the arrow keys step through the others (each on a line of its own, since the message window is narrow). Enter or Space takes the one shown, Esc gives up. |
+| `get-list` | As `choose-get`, which leaves the last line of the name shown undrawn until a key is pressed, and offers a table like the things on it. | `choose-get` (which need not be on) with the whole name on screen, and without the objects nobody can take while there is anything else on the tile. Alone, a table is still "Not possible". Fire stays in the list. |
+| `click-keys` | Clicking a key in the inventory says "Can't be readied!" | It is the Use command on that key: "Use-key", "On", then point at the door or chest. |
+| `bump-doors` | Walking into a closed door only bumps. | A straight step opens it ("Open-oaken door", "opened!") and the next goes through. A locked one is unlocked first if anyone in the party carries its key, bags included; lockpicks are never tried. A magic lock stays shut, and a trap goes off as with Use. |
+| `get-to-bag` | Get puts the item in the character's own inventory, whatever is shown. | With the taker's inventory shown and a bag open in it, the item goes into the bag, if it may (Move's rules: no chests, only moonstones in the vortex cube). The weight limit still counts all that is carried. |
 
-The last three are in objcmd.c (EnhTileObjs and EnhPrintGrouped; SearchObj, CmdLook, CmdGet).
+A recording holds the names of what it was played with, so a new enhancement is off when an older
+recording replays. Changing what an existing one does would break the recordings made with it:
+that is why `get-list` is not a change to `choose-get`. Names, not positions, are kept, so adding
+to the table (at most 32 in all, RT_FLAG_MAX) does not affect them.
+
+The last four (2026-12-21) are in objcmd.c (CmdGet, EnhCanTake, EnhOpenBag, EnhBumpDoor),
+console.c (CON_getch's CMD_READY) and npctrack.c (PartyAdvance). They have no test session yet.
+
+`grouped-finds`, `look-tile` and `choose-get` are in objcmd.c (EnhTileObjs and EnhPrintGrouped; SearchObj, CmdLook, CmdGet).
 A name without the game's plural endings gets English's ("axe" to "axes"). Two sessions test them.
 Each was recorded in DOS without the enhancements, and the port matches it in all four builds.
 Typed through the port's key feeder with the enhancements on (`rp.py port-record OUT NAME
