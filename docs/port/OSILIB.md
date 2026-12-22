@@ -103,7 +103,7 @@ an instruction is a clock, gives a waved note's step nearly the same (44.7 µs).
 `tools/soundcmp.py` records the sessions of `tests/replay/sounds.toml` in DOSBox-X with the
 speaker captured, replays them in the port (`--speaker-wav`) and compares the waveforms; with
 `--dosbox-cpu` (`osi_cost_dosbox`) the port's sounds follow DOSBox's. Until 2026-12-22 the port
-took both loops as equally long: its sounds lasted 20 to 40% too long and its bells and
+took both loops as equally long: its sounds lasted 17 to 33% too long and its bells and
 instruments were three semitones low.
 
 `OSI_sDelay`'s shift table `D_3066` is a table of words indexed with a *byte* offset
