@@ -88,6 +88,11 @@ The sessions prove `GAME.EXE`. `U.EXE` (the menu, introduction and character cre
 `END.EXE` (the ending) are ported from the same gate-checked C and play in the port, but have
 no replay build and sessions of their own yet: that is the next step of the proof.
 
+A session proves only the code it runs. `tools/coverage.py` (Linux, gcc) replays them all in a
+build with counters and writes [COVERAGE.md](COVERAGE.md): what they run, and each function none
+of them reaches. In Martian Dreams that page showed that none of 33 sessions had looked at,
+picked up, dropped, moved or worn anything. A long script does not show such a gap; the page does.
+
 ### 2.6 Goldens: equality without DOS
 
 Running DOS needs DOSBox-X and the original toolchain, which a CI runner does not have. So each
@@ -128,6 +133,13 @@ interpreter's stack read is given the compiled code's answer.
 
 **Lesson:** "out of bounds" in the original means "whatever the compiled program put there".
 Ask the binary, not the source.
+
+**The index a compiler may discard.** `visible.c` reads its 40x40 tables through their first row,
+`AreaTiles[0][AreaOffset]`. The memory is there, but C lets a compiler assume an index below 40.
+All of Ultima VI's sessions passed with that form, and so did Savage Empire's; in Martian Dreams'
+port gcc -O3 dropped the squares past the first row. All three now index the whole table
+(`AREA_SQ`; the original tokens under Turbo C). UBSan had listed these sites here in November,
+and they were set down as harmless: a passing replay clears one build by one compiler, no more.
 
 ### Uninitialised locals
 
