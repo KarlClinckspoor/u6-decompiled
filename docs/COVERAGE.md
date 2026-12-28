@@ -6,65 +6,63 @@ function listed under "Never run" is unproved. `U.EXE` and `END.EXE` are not cou
 
 | Part | Functions run | Lines run |
 |---|---|---|
-| GAME.EXE's sources (`SRC/`) | 398 of 502 (79%) | 8392 of 12990 (64%) |
-| the port's own C (`port/`) | 204 of 315 (64%) | 1581 of 2868 (55%) |
+| GAME.EXE's sources (`SRC/`) | 472 of 503 (93%) | 10568 of 12998 (81%) |
+| the port's own C (`port/`) | 207 of 317 (65%) | 1610 of 2882 (55%) |
 | the shared runtime (`runtime/`) | 78 of 157 (49%) | 521 of 1514 (34%) |
 
 ## GAME.EXE's sources
 
 | File | Functions run | Lines run |
 |---|---|---|
-| `SRC/combat.c` | 47 of 53 (88%) | 837 of 1247 (67%) |
-| `SRC/console.c` | 36 of 43 (83%) | 801 of 1259 (63%) |
+| `SRC/combat.c` | 52 of 53 (98%) | 960 of 1247 (76%) |
+| `SRC/console.c` | 36 of 43 (83%) | 926 of 1259 (73%) |
 | `SRC/disk.c` | 4 of 7 (57%) | 48 of 116 (41%) |
-| `SRC/egg.c` | 6 of 7 (85%) | 201 of 225 (89%) |
-| `SRC/gameloop.c` | 16 of 19 (84%) | 592 of 828 (71%) |
-| `SRC/gfx.c` | 18 of 20 (90%) | 438 of 538 (81%) |
-| `SRC/main.c` | 12 of 14 (85%) | 262 of 388 (67%) |
-| `SRC/map.c` | 12 of 14 (85%) | 282 of 322 (87%) |
-| `SRC/music.c` | 8 of 10 (80%) | 151 of 237 (63%) |
-| `SRC/npctrack.c` | 35 of 44 (79%) | 899 of 1368 (65%) |
-| `SRC/objcmd.c` | 43 of 92 (46%) | 699 of 2123 (32%) |
-| `SRC/object.c` | 60 of 63 (95%) | 1057 of 1188 (88%) |
-| `SRC/rest.c` | 9 of 11 (81%) | 171 of 241 (70%) |
-| `SRC/spell.c` | 55 of 60 (91%) | 1071 of 1477 (72%) |
-| `SRC/status.c` | 16 of 24 (66%) | 238 of 418 (56%) |
-| `SRC/talk.c` | 2 of 2 (100%) | 45 of 50 (90%) |
-| `SRC/talkdr.c` | 15 of 15 (100%) | 439 of 794 (55%) |
-| `SRC/visible.c` | 4 of 4 (100%) | 161 of 171 (94%) |
+| `SRC/egg.c` | 6 of 7 (85%) | 208 of 225 (92%) |
+| `SRC/gameloop.c` | 18 of 19 (94%) | 679 of 828 (82%) |
+| `SRC/gfx.c` | 20 of 20 (100%) | 514 of 538 (95%) |
+| `SRC/main.c` | 13 of 14 (92%) | 265 of 388 (68%) |
+| `SRC/map.c` | 13 of 14 (92%) | 297 of 322 (92%) |
+| `SRC/music.c` | 8 of 10 (80%) | 185 of 237 (78%) |
+| `SRC/npctrack.c` | 43 of 44 (97%) | 1215 of 1368 (88%) |
+| `SRC/objcmd.c` | 85 of 92 (92%) | 1701 of 2129 (79%) |
+| `SRC/object.c` | 60 of 63 (95%) | 1066 of 1188 (89%) |
+| `SRC/rest.c` | 11 of 11 (100%) | 210 of 241 (87%) |
+| `SRC/spell.c` | 58 of 60 (96%) | 1126 of 1477 (76%) |
+| `SRC/status.c` | 23 of 24 (95%) | 394 of 418 (94%) |
+| `SRC/talk.c` | 2 of 2 (100%) | 49 of 50 (98%) |
+| `SRC/talkdr.c` | 15 of 15 (100%) | 553 of 794 (69%) |
+| `SRC/visible.c` | 5 of 5 (100%) | 172 of 173 (99%) |
 
 ### Never run
 
-- `SRC/combat.c`: `ComputeLevel`, `GetLevel`, `COMBAT_PickVulnerableItem`, `COMBAT_RaiseAlarm`, `COMBAT_AI_Flank`, `COMBAT_AI_Like`
+- `SRC/combat.c`: `ComputeLevel`
 - `SRC/console.c`: `CON_PutStrAt`, `mkMouseDir`, `MouseInPartyView`, `MouseInPortraitView`, `SPELL_SetSelected`, `SpellbookKeyNav`, `SpellbookPageChanged`
 - `SRC/disk.c`: `DISK_NullCallback`, `DISK_Reconfirm`, `DISK_full`
 - `SRC/egg.c`: `EGG_CombatRange`
-- `SRC/gameloop.c`: `AddKarma`, `SetTileAnimation`, `DrawClockHands`
-- `SRC/gfx.c`: `peer_tile`, `PeerMap`
-- `SRC/main.c`: `FileErrorHandler`, `BuildConfigString`
-- `SRC/map.c`: `FixRebuildCache`, `GateTravel`
+- `SRC/gameloop.c`: `AddKarma`
+- `SRC/main.c`: `BuildConfigString`
+- `SRC/map.c`: `FixRebuildCache`
 - `SRC/music.c`: `MUS_ParseMidiNumber`, `MUS_SetupMidiChannels`
-- `SRC/npctrack.c`: `FindAdjacentPlate`, `PTH_BuildPath`, `PTH_Visit`, `PTH_ReversePath`, `__DoOnPath`, `GuardArrest`, `StealGold`, `PTH_AddObjResist`, `__ComputeResistance`
-- `SRC/objcmd.c`: `IsBreakableType`, `PrintBookText`, `EnhTileObjs`, `EnhCanTake`, `EnhOpenBag`, `EnhPrintGrouped`, `IsPushBlocked`, `GetOuterHolder`, `CmdMove`, `SpringTrap`, `EnhBumpDoor`, `FailsDexCheck`, `FailsIntCheck`, `UseKeyOrLockpick`, `UseGem`, `UseLightSource`, `UseSecretDoor`, `PlayInstrument`, `UseBell`, `UseStaff`, `UseFireWand`, `UseLightningWand`, `UseWell`, `UseCow`, `UseChurn`, `UseBeehive`, `UsePotion`, `FindObjOnBridgeAt`, `FindNPCAt`, `IsBridgeEndTile`, `AddPermanentObj`, `ToggleDrawbridge`, `UseCrank`, `UseLever`, `UseSwitch`, `UseGargishVocabulary`, `UseDrink`, `UseDiggingTool`, `MountHorse`, `UseHorse`, `DismountHorse`, `UseOrbOfTheMoons`, `UseCrystalBall`, `UseTelescope`, `UseSilverHorn`, `UsePassthrough`, `UseFood`, `UseRubberDucky`, `UseFan`
+- `SRC/npctrack.c`: `StealGold`
+- `SRC/objcmd.c`: `EnhTileObjs`, `EnhCanTake`, `EnhOpenBag`, `EnhPrintGrouped`, `EnhBumpDoor`, `UseFireWand`, `UseLightningWand`
 - `SRC/object.c`: `OBJ_IsLocLoaded`, `FixTakeFrom`, `TransferObj`
-- `SRC/rest.c`: `HasNightEncounter`, `REST_RepairHull`
-- `SRC/spell.c`: `IsMagical`, `SPELL_ResistStrVsStr`, `FixReagentsCarried`, `SPELL_DouseIgnite`, `SPELL_SelfInvisibility`
-- `SRC/status.c`: `STAT_ShowPortrait`, `STAT_InvenScrollDown`, `STAT_InvenScrollUp`, `STAT_PickEquipSlot`, `STAT_FindEquipSlot`, `STAT_FindEquipSlotByType`, `STAT_Ready`, `STAT_Unready`
+- `SRC/spell.c`: `FixReagentsCarried`, `SPELL_SelfInvisibility`
+- `SRC/status.c`: `STAT_FindEquipSlotByType`
 
 ## The port's own C
 
 | File | Functions run | Lines run |
 |---|---|---|
 | `port/game/journey.c` | 2 of 6 (33%) | 11 of 73 (15%) |
-| `port/game/rpport.c` | 24 of 32 (75%) | 214 of 238 (89%) |
-| `port/gfx/mcga.c` | 62 of 70 (88%) | 601 of 692 (86%) |
+| `port/game/rpport.c` | 26 of 34 (76%) | 228 of 252 (90%) |
+| `port/gfx/mcga.c` | 62 of 70 (88%) | 607 of 692 (87%) |
 | `port/gfx/vgadac.c` | 4 of 4 (100%) | 11 of 11 (100%) |
 | `port/sys/adlib.c` | 10 of 19 (52%) | 60 of 223 (26%) |
 | `port/sys/dosint.c` | 15 of 24 (62%) | 90 of 225 (40%) |
 | `port/sys/kbd.c` | 0 of 7 (0%) | 0 of 58 (0%) |
 | `port/sys/lzw.c` | 8 of 8 (100%) | 83 of 88 (94%) |
 | `port/sys/mouse.c` | 12 of 15 (80%) | 96 of 130 (73%) |
-| `port/sys/osi.c` | 13 of 18 (72%) | 65 of 148 (43%) |
+| `port/sys/osi.c` | 14 of 18 (77%) | 74 of 148 (50%) |
 | `port/sys/portmain.c` | 7 of 14 (50%) | 105 of 291 (36%) |
 | `port/sys/rand.c` | 7 of 9 (77%) | 37 of 45 (82%) |
 | `port/sys/session.c` | 7 of 36 (19%) | 23 of 247 (9%) |
@@ -83,7 +81,7 @@ function listed under "Never run" is unproved. `U.EXE` and `END.EXE` are not cou
 - `port/sys/dosint.c`: `log_once`, `dos_date_live`, `intdosx`, `bdos`, `gettime`, `dos_execl_list`, `execl`, `dos_exit`, `dos_divide_error`
 - `port/sys/kbd.c`: `kbd_set_feed`, `key_poll`, `key_read`, `kbd_live`, `kbd_translate`, `KBD_GetKey`, `osi_kbd_translate`
 - `port/sys/mouse.c`: `u6_mouse_poll`, `MOUSE_0297`, `MOUSE_02CF`
-- `port/sys/osi.c`: `osi_null_callback`, `OSI_callback`, `call_handler`, `OSI_copy`, `OSI_memory`
+- `port/sys/osi.c`: `osi_null_callback`, `OSI_callback`, `OSI_copy`, `OSI_memory`
 - `port/sys/portmain.c`: `same_name`, `on_exec_end`, `on_exec`, `on_exec_u`, `write_screenshot`, `bios_word`, `usage`
 - `port/sys/rand.c`: `osi_rand_state`, `osi_rand_set_state`
 - `port/sys/session.c`: `session_set_journey`, `session_home`, `session_is_replaying`, `session_is_recording`, `base_name`, `session_status`, `add_rec`, `cmp_desc`, `list_recordings`, `session_recordings`, `prune_recordings`, `open_self`, `build_id`, `open_journey`, `find_ci`, `path_ci`, `stage_savegame`, `on_fault`, `catch_faults`, `session_start`, `restart`, `session_restart_menu`, `session_play_recording`, `session_can_start_new_game`, `session_new_game`, `session_take_over`, `session_replay_speed`, `session_apply_settings`, `session_exec`

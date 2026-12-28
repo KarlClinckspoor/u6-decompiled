@@ -5,7 +5,7 @@
 #   2. a few short sessions in this machine's port build against their DOS goldens, no DOS
 #      (tools/rp.py verify): one with no setup, one from an edited saved game, one that saves
 #      and restores.
-# The full check is `make verify` (all 51 sessions; on Windows `python tools/rp.py verify all
+# The full check is `make verify` (all the sessions; on Windows `python tools/rp.py verify all
 # --all`, the four builds, about an hour). Skip this one with `git push --no-verify`;
 # U6_PREPUSH_SESSIONS changes the sessions, U6_PREPUSH_VARIANT the build.
 set -e

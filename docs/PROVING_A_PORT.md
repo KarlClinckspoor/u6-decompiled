@@ -79,10 +79,12 @@ tick count reaches no decision of the game.
 
 ### 2.5 Sessions
 
-55 sessions (`tests/replay/sessions.toml`), each a key script recorded in DOS: walking,
-combat, conversation, spells, shops, ships, the balloon, the dungeon, dusk and dawn, camping,
-saving and reloading, the endgame, and one for each fault the code review found. One long
-run plays for 2,079 checkpoints.
+120 sessions (`tests/replay/sessions.toml`), each a key script recorded in DOS or replayed there:
+walking, combat, conversation, spells, shops, ships, the balloon, the dungeon, dusk and dawn,
+camping, saving and reloading, the endgame, one for each fault the code review found, and, since
+2026-12-28, the everyday commands: moving, dropping, wearing, doors and keys, levers, horses, food,
+and each thing that can be used. One long run plays for 2,079 checkpoints, and one plays the whole
+quest from the throne room to the ending, 5,345 checkpoints.
 
 The sessions prove `GAME.EXE`. `U.EXE` (the menu, introduction and character creation) and
 `END.EXE` (the ending) are ported from the same gate-checked C and play in the port, but have
@@ -109,8 +111,8 @@ The game is not in the repository. CI fetches an age-encrypted bundle (the game,
 the character) from a private repository with a read-only deploy key, then:
 - builds the port on Ubuntu (gcc, clang) and macOS;
 - runs the gate in DOSBox-X;
-- verifies all 55 sessions against their goldens on Linux gcc, Linux clang, macOS, Windows
-  gcc and Windows clang.
+- verifies every session against its golden on Linux gcc, Linux clang, macOS, Windows gcc and
+  Windows clang.
 
 Locally, a pre-push hook runs the gate and three sessions in about two minutes.
 
@@ -227,7 +229,7 @@ good as a DOS recording.
 
 The code review found faults in the original (`docs/CODE_REVIEW.md`). The port fixes the
 serious ones, each **off by default** (`U6_FIX(f)`, under `#ifndef __TURBOC__`): off, the port
-plays exactly as DOS, and all 55 sessions prove it. Each fix is tested by replaying DOS's
+plays exactly as DOS, and all the sessions prove it. Each fix is tested by replaying DOS's
 recordings with it on: the sessions that never reach the fault stay identical to DOS, and the
 session written for the fault shows the corrected behaviour. A player turns fixes on in the
 settings screen (F11).
