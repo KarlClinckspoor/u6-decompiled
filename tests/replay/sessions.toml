@@ -696,11 +696,11 @@ setup = ["npc avatar hp 200", "teleport 304 380 0", "place 0x129 305 380 0 0 0 5
 keys = "b space / u right u left u down u up f1 space u pagedown space space u end u right u right / space space"
 
 # The castle's drawbridge lowered, raised and lowered with its crank, the portcullis with its lever,
-# and a crank with no drawbridge
+# and a crank with no drawbridge; last, Use on a hidden square: nothing there (CR-036)
 [bridge]
 feed = 10
 setup = ["party 1", "teleport 304 384 0", "place 0x120 304 383 0 0 77 0"]
-keys = "b space u left u home u left u left u home u up space space"
+keys = "b space u left u home u left u left u home u up u right space space"
 
 # Coins under the raised bridge: it can't be lowered
 [bridge-block]
@@ -732,6 +732,281 @@ keys = "b space u right u right space space"
 feed = 10
 setup = ["party 1", "teleport 304 380 0", "place 0x118 304 379 0 0 0 0", "place 0x118 303 380 0 0 0 2", "place 0x116 305 379 0 0 0 0", "place 0x116 303 379 0 0 0 2", "place 0x116 305 380 0 0 0 0"]
 keys = "b space u up u home u left u pageup u right u pageup space space"
+
+# Horses (two hatched off screen, standing still): mounted, "already on a horse", ridden, dismounted;
+# the other one mounted, ridden round a corner, dismounted
+[horse]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "place 0x14F 314 380 0 100 0", "put 0x1AE 1 0x0E", "place 0x14F 314 381 0 100 0", "put 0x1AE 1 0x0E"]
+keys = "b right right right right right right right right right u right u down space left left right right u enter space u right u down left down left u enter space space"
+
+# In solo mode Beh Lem refuses a horse; Sherry is too far from it
+[horse-refuse]
+feed = 10
+setup = ["party 1 9:Sherry 164:BehLem", "teleport 304 380 0", "place 0x14F 314 380 0 100 0", "put 0x1AE 1 0x0E"]
+keys = "b right right right right right right right 2 right right right right u right 3 right right right right u pageup u right space space"
+
+# Food and drink, on the map and carried, off a stack and the last one; the drink shows in the steps
+[food]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "give avatar 0x80 3", "give avatar 0x85 1", "give avatar 0xB8", "give avatar 0x73", "give avatar 0x75", "place 0x83 305 380 0 1", "place 0x74 303 380 0 1", "place 0x81 304 381 0 2"]
+keys = "b space f1 u right u left u down u down u tab right right enter u tab enter u tab enter u tab enter u tab enter u tab enter u tab enter space right left space left right up down space space space space"
+
+# A beehive, a well and a churn, with a jar and a bucket and without
+[farm]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "give avatar 0xB2", "give avatar 0xB7", "place 0xE9 305 380 0 0 0 3", "place 0xB5 303 380 0", "place 0xB6 304 381 0"]
+keys = "b space f1 u down u down u right u right u left space space"
+
+# A cow milked into two buckets, then none left; the milk churned to butter
+[cow]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "give avatar 0xB2", "give avatar 0xB2", "place 0xB5 304 381 0", "place 0x14F 314 380 0 100 0", "put 0x1AC 1 0x0E"]
+keys = "b space f1 u down right right right right right right right right right u right u right u right left left left left left left left left left u down u pagedown u end space space"
+
+# Too weak (strength 3) for a bucket of water, and of milk
+[farm-heavy]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "npc avatar str 3", "give avatar 0xB2", "place 0xE9 304 381 0 0 0 3", "place 0x14F 314 380 0 100 0", "put 0x1AC 1 0x0E"]
+keys = "b space f1 u down right right right right right right right right right u right space space"
+
+# Every instrument played (a digit is a note, another key stops), and the bell
+[instruments]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "place 0x9E 305 380 0", "place 0x9D 303 380 0", "place 0x9C 304 381 0", "give avatar 0x99", "place 0x128 305 381 0", "place 0xEC 303 381 0"]
+keys = "b space f1 u right 1 2 3 0 space u left 9 8 space u down 5 6 space u tab right right enter 4 7 esc u pagedown 1 0 space u end space space"
+
+# Every light lit and doused; a holy brazier can't be
+[lights]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "place 0xA4 305 380 0", "place 0xCE 303 380 0", "place 0x91 304 381 0", "place 0xFD 305 381 0", "place 0x7A 303 381 0", "place 0xCE 303 379 0 0 0 2"]
+keys = "b space u right u right u left u left u down u down u pagedown u pagedown u end u end u home space space"
+
+# Torches on the ground and carried, off a stack; no free hand; a lit one put out
+[torches]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "give avatar 0x5A 3", "place 0x5A 305 380 0 2", "place 0x5A 303 380 0 1"]
+keys = "b space f1 u right u right u left u tab right right enter u tab enter u tab left left left left left down enter space space"
+
+# Two gems: the first off the stack, then the last
+[gems]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "give avatar 0x4D 2"]
+keys = "b space f1 u tab right right enter space space u tab enter space space space space"
+
+# A gem in a dungeon, which shows only what can be reached
+[gem-deep]
+feed = 10
+setup = ["party 1", "teleport 90 9 1", "give avatar 0x4D 2"]
+keys = "b space f1 u tab right right enter space space space"
+
+# The buried treasure's hole dug; no effect elsewhere or twice; a pick not readied; no direction
+[dig]
+feed = 10
+setup = ["party 1", "teleport 706 835 0", "unequip avatar 0x2B", "give avatar 0x68 0 0 0 equip", "give avatar 0x67"]
+keys = "b space f1 u tab right right right enter u tab left left left left left left down enter left u tab enter right u tab enter right u tab enter esc space space"
+
+# Digging in a dungeon's floor, 28 times: gold nuggets, mostly nothing
+[dig-deep]
+feed = 10
+setup = ["party 1", "teleport 90 21 1", "unequip avatar 0x2B", "give avatar 0x67 0 0 0 equip"]
+keys = "b space f1 u tab left left left down enter left u tab enter right u tab enter up u tab enter down u tab enter left u tab enter left u tab enter left u tab enter left u tab enter up u tab enter up u tab enter up u tab enter up u tab enter down u tab enter down u tab enter down u tab enter down u tab enter right u tab enter right u tab enter right u tab enter right u tab enter pageup u tab enter pageup u tab enter pageup u tab enter pageup u tab enter end u tab enter end u tab enter end u tab enter end u tab enter home u tab enter home u tab enter home u tab enter home space space"
+
+# The Orb of the Moons, explained by Lord British: a gate below, too far, on a doorway, on a pool,
+# on the Avatar, nowhere; then through the gate
+[orb]
+feed = 10
+setup = ["party 1", "npc 5 talkflags 0x20", "teleport 304 380 0", "place 0x12D 305 380 0 0 0 1", "place 0x57 303 380 0"]
+keys = "b space f1 u tab enter down enter u tab enter right right right enter u tab enter right enter u tab enter up left left enter u tab enter enter u tab enter esc space space down space space"
+
+# The Orb before that, and one on the ground
+[orb-early]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "place 0x57 303 380 0"]
+keys = "b space f1 u tab enter u left space space"
+
+# The crystal ball: a place looked at, latitude and longitude out of range, four characters (which
+# overrun its buffer, CR-039), nothing typed
+[crystal]
+feed = 10
+setup = ["party 1", "npc avatar int 60", "teleport 304 380 0", "place 0x9B 305 380 0"]
+keys = "b space u right t:10N enter t:20E enter right up left esc u right t:99N enter u right t:5S enter t:90E enter u right t:010N enter t:020E enter esc u right enter enter esc space space"
+
+# Too dull for the ball (intelligence 1): it hurts
+[crystal-hurt]
+feed = 10
+setup = ["party 1", "npc avatar int 1", "teleport 304 380 0", "place 0x9B 305 380 0"]
+keys = "b space u right space space"
+
+# The ball in a dungeon, whose maps are four times smaller
+[crystal-deep]
+feed = 10
+setup = ["party 1", "npc avatar int 60", "teleport 90 9 1", "place 0x9B 91 9 1"]
+keys = "b space u right t:20S enter t:10W enter down esc space space"
+
+# The telescope east, north, southwest, nowhere
+[telescope]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "place 0x9A 305 380 0"]
+keys = "b space u right right u right up u right end u right esc space space"
+
+# The silver horn: snakes, "Not now!" while they are there; the Avatar dies and is raised
+[horn]
+feed = 10
+setup = ["party 1", "npc avatar hp 200", "teleport 360 398 0", "give avatar 0x139"]
+keys = "b space f1 u tab right right enter u tab enter space space space space"
+
+# The horn in a cave too small for a snake
+[horn-none]
+feed = 10
+setup = ["party 1", "teleport 28 35 3", "give avatar 0x139"]
+keys = "b space f1 u tab right right enter space space"
+
+# A fan, a rubber ducky, the Gargish vocabulary, a pull chain
+[trinkets]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "give avatar 0xD4", "give avatar 0xA9", "give avatar 0x61", "place 0x1A3 304 381 0", "place 0x9A 305 380 0"]
+keys = "b space f1 u tab right right enter u tab right enter u tab left left left down enter u down u tab enter space space"
+
+# A staff with two charges (Heal, Great Light), then empty; one not readied; one on the ground
+[staffs]
+feed = 10
+setup = ["party 1", "npc avatar hp 40", "teleport 304 380 0", "unequip avatar 0x2B", "give avatar 0x4E 0 0 0 equip", "put 0x150 1 6", "put 0x150 1 0x23", "give avatar 0x4E", "place 0x4E 305 380 0"]
+keys = "b space f1 u tab left left left down enter 1 u tab enter u tab enter u tab right right right right right right up enter u right space space"
+
+# Books and scrolls read: on the map, and in the pack
+[books]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "give avatar 0x98 0 48", "place 0x97 305 380 0 0 57", "place 0x98 303 380 0 0 46"]
+keys = "b space l right enter space space space l left enter space space space f1 l tab right right enter space space space space space"
+
+# A guard arrests the Avatar, who comes quietly: jail, his lockpicks gone, the jail's key put away
+[arrest-yes]
+feed = 10
+setup = ["party 1", "npc 5 talkflags 0x80", "teleport 329 397 0", "npc 30 mode 0x12", "give avatar 0x3F 2", "give avatar 0x40 0 9", "place 0x17E 340 397 0"]
+keys = "b space space space y space space space space"
+
+# He does not: the alarm, and the guard and a second one attack
+[arrest-no]
+feed = 10
+setup = ["party 1", "npc 5 talkflags 0x80", "npc avatar hp 200", "teleport 316 353 0", "npc 30 mode 0x12", "npc 32 mode 0x12"]
+keys = "b space space space space space n space space space space"
+
+# Before Lord British knows the Avatar no guard arrests: back to his schedule
+[arrest-early]
+feed = 10
+setup = ["party 1", "teleport 329 397 0", "npc 30 mode 0x12"]
+keys = "b space space space space space space space"
+
+# Two stacks of nuggets taken in front of the cook: "Stop Thief!!!", the alarm
+[steal]
+feed = 10
+setup = ["party 1", "npc 5 talkflags 0x80", "teleport 315 353 0", "place 0x59 314 353 0 3", "place 0x59 315 354 0 2"]
+keys = "b space g left g down space space space space space space"
+
+# A thief comes to the Avatar: he only talks (CR-011; with thief-steal he takes gold)
+[thief]
+feed = 10
+setup = ["party 1", "teleport 315 353 0", "npc 32 mode 0x97", "npc 32 dex 30", "give avatar 0x58 200"]
+keys = "b space space space esc space space"
+
+# Three rats that like the party (AI_LIKE)
+[like]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "place 0x14F 314 380 0 100 1", "put 0x156 3 0x0A"]
+keys = "b right right right right right space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# Dupre and Shamino flank (AI_FLANK) six giant rats
+[flank]
+feed = 10
+setup = ["teleport 307 307 0", "npc Dupre commode 5", "npc Shamino commode 5", "npc Dupre mode 5", "npc Shamino mode 5", "npc avatar hp 200", "npc Dupre hp 200", "npc Shamino hp 200", "place 0x14F 317 307 0 100 2", "put 0x156 6 8"]
+keys = "space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# 1:00 in Buccaneer's Den: the tavern's guests walk to their beds
+[paths]
+feed = 10
+setup = ["party 1", "teleport 567 616 0", "set Time_H 0", "set Time_M 57"]
+keys = "b space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# Noon: Lord British walks to lunch, from outside the loaded area into it
+[paths-in]
+feed = 10
+setup = ["party 1", "npc avatar hp 200", "teleport 316 370 0", "set Time_H 11", "set Time_M 57"]
+keys = "b space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# and out of it
+[paths-out]
+feed = 10
+setup = ["party 1", "npc avatar hp 200", "teleport 307 343 0", "set Time_H 11", "set Time_M 57"]
+keys = "b space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# Three rests of nine hours with no guard: the third is ended by monsters
+[night]
+feed = 10
+setup = ["party 1", "teleport 307 307 0", "set Time_H 14", "npc avatar hp 90"]
+keys = "b r 9 space space r 9 space space r 9 space space space space"
+
+# With Dupre on guard: "You hear something!"
+[night-guard]
+feed = 10
+setup = ["teleport 307 307 0", "set Time_H 20"]
+keys = "b r 9 2 space space space space"
+
+# Rest aboard a ship repairs its hull (here whole already)
+[hull]
+feed = 10
+setup = ["party 1", "teleport 311 444 0 force", "give avatar 0x095 0 8", "give avatar 0x095 0 135"]
+keys = "b u down space down down down r r space space"
+
+# A strong Avatar pushes the cook south, twice
+[push]
+feed = 10
+setup = ["party 1", "npc avatar str 30", "teleport 315 353 0", "npc 32 mode 0x0E"]
+keys = "b space m right down space m pagedown down space space"
+
+# A weak one can't
+[push-weak]
+feed = 10
+setup = ["party 1", "npc avatar str 1", "teleport 315 353 0", "npc 32 mode 0x0E", "npc 32 str 30"]
+keys = "b space m right down m right down m right down space space"
+
+# A moongate: not in solo mode; then one whose stone is nowhere; then one whose stone has its place
+[moongate]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "set MoonstonePos 0", "place 0x55 305 380 0", "place 0x55 303 380 0", "set Time_H 9"]
+keys = "b space 1 right 0 left right space space"
+
+[moongate-stone]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "place 0x55 305 380 0", "set Time_H 9"]
+keys = "b space right space space"
+
+# At midnight a moongate leads to the shrine of Spirituality
+[moongate-midnight]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "place 0x55 305 380 0", "set Time_H 0", "set Time_M 1"]
+keys = "b space right space space"
+
+# Spells cast on what lies on the map (clicked, as in cr003): Ignite and Douse on a brazier, Douse on
+# a lit torch and on the brazier again (no effect), Detect Magic on the Orb and on the brazier, and
+# Ignite on a powder keg, which goes off
+[cast-click]
+setup = ["party 1", "teleport 304 380 0", "npc avatar level 8", "npc avatar magic 255", "npc avatar int 30", "give avatar 0x39 0 0 0 equip", "put 0x3A 0 0x01", "put 0x3A 0 0x04", "put 0x3A 0 0x08", "give avatar 0x41 99", "give avatar 0x42 99", "give avatar 0x43 99", "give avatar 0x44 99", "give avatar 0x45 99", "give avatar 0x46 99", "give avatar 0x47 99", "give avatar 0x48 99", "place 0xCE 305 380 0", "place 0x5A 303 380 0 9 0 1", "place 0x57 304 381 0", "place 0xDF 308 380 0"]
+port_keys = "2000:b 3000:space 5000:c 5600:i 6200:f 6800:enter 8000:click:104,88 11000:c 11600:a 12200:f 12800:enter 14000:click:104,88 17000:c 17600:a 18200:f 18800:enter 20000:click:72,88 23000:c 23600:w 24200:o 24800:enter 26000:click:88,104 29000:c 29600:w 30200:o 30800:enter 32000:click:104,88 35000:c 35600:a 36200:f 36800:enter 38000:click:104,88 41000:c 41600:i 42200:f 42800:enter 44000:click:152,88 47000:space 48000:space 49000:space 50000:space"
+
+# Potions used on Dupre, off a pile: each colour, most of them twice, so that the second has no
+# effect; the last on nobody
+[potion-use]
+feed = 10
+setup = ["party 1 2", "teleport 304 380 0", "npc 2 hp 20", "place 0x113 305 380 0 0 0 7", "place 0x113 305 380 0 0 0 7", "place 0x113 305 380 0 0 0 7", "place 0x113 305 380 0 0 0 6", "place 0x113 305 380 0 0 0 6", "place 0x113 305 380 0 0 0 5", "place 0x113 305 380 0 0 0 5", "place 0x113 305 380 0 0 0 0", "place 0x113 305 380 0 0 0 0", "place 0x113 305 380 0 0 0 4", "place 0x113 305 380 0 0 0 2", "place 0x113 305 380 0 0 0 1", "place 0x113 305 380 0 0 0 1", "place 0x113 305 380 0 0 0 3"]
+keys = "b space u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right esc space space"
+
+# The whole quest, from the throne room to the ending: 5344 keys, 1486 turns, played in the port by
+# way of the eight shrines, the gargoyles' land, the balloon and the Codex. The notes in quest.keys
+# say what is done; the only cheat is GAME's own debug teleport (Alt+214), used 62 times.
+[quest]
+feed = 40
+keys_file = "quest.keys"
 
 # Character creation, before every session: U.EXE (the real one, from the game directory) run in
 # DOSBox-X from a fresh copy of the game, typed by tools/keyfeed.py's KEYFEED.COM. It counts in

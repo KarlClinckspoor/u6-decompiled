@@ -22,6 +22,13 @@ What the replay DOS build's runs read (docs/replay.md):
   replayed in DOS; the others in DOS. `rp.py port-check ... --fixes all` replays them in the
   port with its fixes on (docs/port/FIXES.md): each then differs from DOS where its fault is,
   and every other session stays identical.
+- `quest.rec` is the whole quest, played in the port from `quest.keys` (`[quest]`'s `keys_file`: a
+  line GAP:AX for each key, and `#` notes that say what is done; the only cheat is the game's own
+  debug teleport) with DOS's seed, free memory and CPU speed, and replayed in DOS. Its dump is
+  2.9 GB, so check it alone.
+- The sessions from `[move]` on were drafted from docs/COVERAGE.md's "Never run" lists. With
+  `--fixes all`, move-pack (CR-022), thief (CR-011), dig-deep (CR-047, eggs near that cave) and
+  cast-click (`explosion-area`) differ from DOS where that one fix acts; the others stay identical.
 - Videos: `python tools/rp.py port-check OUT --rec tests/replay/NAME.rec --session NAME --video
   build/videos` (or `rp.py port ... --video FILE`) writes the port's replay of a session as an
   .mp4. It is DOS's run, since the port's replay is identical to DOS's. The videos stay out of
@@ -70,7 +77,7 @@ without running DOS at all:
 - **Stale:** a golden fails, and must be made again, when any of these has changed:
   - its recording;
   - its stage (the setup, the character, u6save.py);
-  - `golden/segslots.json`.
+  - the `golden/segslots*.json` it was made with.
 - **Kept DOS runs:** `rp.py golden` keeps each session's first DOS run
   (build/golden-work/NAME/dos1, about 4 GB in all with the long run's 1.1 GB).
   `rp.py golden --redigest` writes the goldens again from those runs without DOS, for example
@@ -87,7 +94,9 @@ without running DOS at all:
   - a pointer to far block 0 counts as 0, because that block's segment is 0 in the port;
   - a checkpoint before the game's far blocks exist (no SEGS) takes the run's first SEGS, as
     replay.py's compare does.
-  The goldens are made with the list as it is, so a change to it means making them again.
+  A change to the list means making every golden made with it again. So the words that the sessions
+  of 2026-12-28 added are in a second, longer list, `golden/segslots-2.json`: a golden names the
+  list it was made with and is compared with that one, and new goldens are made with the longer.
 
 ## The character: U.EXE, scripted
 

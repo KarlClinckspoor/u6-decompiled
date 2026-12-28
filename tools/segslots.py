@@ -15,6 +15,8 @@ They are many (about 1,100 in one session): the graphics driver's tables of far 
 the far heap's block headers (GRMM), and the game's far pointers in DATA and BSS."""
 import json, os, sys
 
+import dumps
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.argv[1:1] = ['--config', os.path.join(ROOT, 'exhume.toml')]
 sys.path.insert(0, os.path.join(ROOT, 'exhume', 'tools'))
@@ -36,17 +38,20 @@ for d in args:
     if not os.path.exists(os.path.join(dosdir, 'STATE.OUT')) or not pairs:
         print('segslots: %s: no dos and port runs' % d, file=sys.stderr)
         continue
-    a = R.read_dump(dosdir)
+    a = dumps.read_dump(dosdir)
+    seen = {}               # a section as in the checkpoint before, in both runs, has the same words
     for p in pairs:
-        b = R.read_dump(p)
+        b = dumps.read_dump(p)
         for ca, cb in zip(a, b):
-            sa, sb = ca['secs'].get('SEGS'), cb['secs'].get('SEGS')
+            ca, cb = ca['secs'], cb['secs']
+            sa, sb = ca.get('SEGS'), cb.get('SEGS')
             if not sa or not sb:
                 continue
-            for tag, x in ca['secs'].items():
-                if tag in ('NULL', 'SEGS') or tag not in cb['secs']:
+            for tag, x in ca.items():
+                if tag in ('NULL', 'SEGS') or tag not in cb or seen.get(tag) == (x, cb[tag], sa, sb):
                     continue
-                for lo, _ in R.segment_words(x, cb['secs'][tag], sa, sb):
+                seen[tag] = (x, cb[tag], sa, sb)
+                for lo, _ in R.segment_words(x, cb[tag], sa, sb):
                     slots.setdefault(tag.strip(), set()).add(lo)
     print('segslots: %s: %d offsets so far' % (os.path.basename(d), sum(map(len, slots.values()))), file=sys.stderr)
 

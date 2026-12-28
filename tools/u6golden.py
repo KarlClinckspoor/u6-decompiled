@@ -14,9 +14,10 @@ The two differences from Exhume's golden:
   character with the session's `setup` applied by tools/u6save.py). The golden keeps the SHA-256
   of every file of that stage, and a golden whose stage has changed is stale, as one whose
   recording has.
-- **The far segments' slots** (golden/segslots.json, tools/segslots.py): the SHA-256 of the lists
-  (in one JSON form, so a checkout's line ends do not change it) is kept, and a golden made with
-  other lists is stale, since they change the digests.
+- **The far segments' slots** (golden/segslots.json and segslots-2.json, tools/segslots.py): the
+  SHA-256 of the lists (in one JSON form, so a checkout's line ends do not change it) is kept, since
+  they change the digests: a golden is compared with the lists it was made with, and is stale if
+  they are gone. New goldens use the newest file.
 - **The saved games.** A DOS run's SAVEGAME is the whole folder: the game's own files, the
   stage over them and what the session wrote. The port's home holds the stage and what it
   wrote, and reads the rest from the game's folder (rp.py's port_saves). So the golden keeps
@@ -32,6 +33,8 @@ for a VGA section, which this game's dumps do not have).
 """
 import hashlib, json, os, sys
 
+import dumps
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.argv[1:1] = ['--config', os.path.join(ROOT, 'exhume.toml')]   # read by golden.py's import
 sys.path.insert(0, os.path.join(ROOT, 'exhume', 'tools'))
@@ -40,14 +43,26 @@ import golden as G                                                   # noqa: E40
 R = G.R
 del sys.argv[1:3]
 
-# the words that hold far segments, for canon (tools/segslots.py; too many for exhume.toml)
-SLOTS = os.path.join(G.GOLDEN, 'segslots.json')
-SLOTS_DIGEST = None
-if os.path.exists(SLOTS):
-    _slots = json.load(open(SLOTS))['slots']
-    G.SEG_SLOTS = {R._sec(k): tuple(v) for k, v in _slots.items()}
-    # the lists' digest, not the file's: a checkout's line ends (CRLF on Windows) leave it alone
-    SLOTS_DIGEST = hashlib.sha256(json.dumps(_slots, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+# the words that hold far segments, for canon (tools/segslots.py; too many for exhume.toml): the
+# lists by their digest. New sessions reach new words; a file changed would make every golden stale,
+# so a longer list is a new file, and each golden is compared with the one it was made with
+SLOT_LISTS = {}
+SLOTS_DIGEST = None                     # the newest file's, which goldens are written with
+
+
+def use_slots(digest):
+    """canon takes the far segments' words from the lists of this digest"""
+    G.SEG_SLOTS = SLOT_LISTS[digest]
+
+
+for _name in ('segslots.json', 'segslots-2.json'):
+    _file = os.path.join(G.GOLDEN, _name)
+    if os.path.exists(_file):
+        _slots = json.load(open(_file))['slots']
+        # the lists' digest, not the file's: a checkout's line ends (CRLF on Windows) leave it alone
+        SLOTS_DIGEST = hashlib.sha256(json.dumps(_slots, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+        SLOT_LISTS[SLOTS_DIGEST] = {R._sec(k): tuple(v) for k, v in _slots.items()}
+        use_slots(SLOTS_DIGEST)
 
 
 def canon(ck):
@@ -80,20 +95,14 @@ def canon(ck):
 
 G.canon = canon
 
-_read_dump = R.read_dump
-
 
 def read_dump(d):
     """replay.py's read_dump, with a checkpoint that has no SEGS (the game writes it once its far
     blocks exist: from the first level on) given the run's first SEGS, as replay.py's compare
-    pairs such dumps: neither the load segment nor the far heap's start moves during a run"""
-    cks = _read_dump(d)
-    first = next((c['secs']['SEGS'] for c in cks if c['secs'].get('SEGS')), None)
-    if first:
-        for c in cks:
-            if not c['secs'].get('SEGS'):
-                c['secs']['SEGS'] = first
-    return cks
+    pairs such dumps: neither the load segment nor the far heap's start moves during a run.
+    The sections stay in the file until they are asked for (tools/dumps.py): the quest's dump is
+    2.9 GB"""
+    return dumps.read_dump(d, first_segs=True)
 
 
 R.read_dump = read_dump
@@ -148,8 +157,10 @@ def verify(name, run, stage, kind='port'):
     bad = [why for fatal, why in G.stale(name, g) if fatal]
     if (g.get('u6_stage') or {}).get('files') != files_sha(stage):
         bad.append('the session\'s stage (its setup, the character or u6save.py) has changed since the golden was made')
-    if g.get('segslots_sha256') != SLOTS_DIGEST:
-        bad.append('golden/segslots.json has changed since the golden was made (rp.py golden --redigest)')
+    if g.get('segslots_sha256') in SLOT_LISTS:
+        use_slots(g['segslots_sha256'])
+    else:
+        bad.append('the golden/segslots*.json it was made with has changed (rp.py golden --redigest)')
     if bad:
         for why in bad:
             print('u6golden: %s: stale: %s' % (name, why))

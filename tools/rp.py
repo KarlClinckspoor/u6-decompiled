@@ -171,7 +171,13 @@ def session(name, private=False):
     s = tomllib.load(open(SESSIONS, 'rb'))
     if name not in s or (name.startswith('_') and not private):
         sys.exit('rp: no session %s in %s (there are: %s)' % (name, SESSIONS, ' '.join(n for n in s if not n.startswith('_'))))
-    return s[name]
+    s = s[name]
+    if 'keys_file' in s:
+        # tests/replay/FILE: a line GAP:AX for each key, GAP polls and the BIOS's AX in hex, and # notes
+        with open(os.path.join(os.path.dirname(SESSIONS), s['keys_file'])) as f:
+            keys = [x.strip().split(':') for x in f if x.strip() and not x.startswith('#')]
+        s['keys'] = ' '.join('x:%s/%s' % (ax, gap) for gap, ax in keys)
+    return s
 
 
 def game_dir(R, dst):
