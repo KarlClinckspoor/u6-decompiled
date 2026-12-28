@@ -40,6 +40,9 @@
                                                       its stage, required identical (tools/u6golden.py)
     python3 tools/rp.py verify [NAME ... | all] [--variant V ... | --all]
                                                       each session in the port against its golden: no DOS
+    python3 tools/rp.py enhanced [NAME ... | all]     the sessions with an `enhance`: recorded again in the
+                                                      port with that enhancement on, with a golden of its
+                                                      own (enhanced/NAME), which verify checks too
 
 Everything but record goes to exhume/tools/replay.py with --config exhume.toml (its [replay]
 section: the masks, the segments, the stop key, the build command, the DOSBox-X configuration).
@@ -56,7 +59,7 @@ KEYFEED.COM at the game's own key polls (the same run every time), one without b
 Environment: U6_DOSBOX or EXHUME_DOSBOX_X (a DOSBox-X; default tools/Dosbox-X on Windows, else
 dosbox-x on PATH), U6_GAMEDATA. Needs Python 3.11+, and Node.js for the replays.
 """
-import argparse, re, shlex, os, shutil, subprocess, sys, tempfile, time, tomllib
+import argparse, json, re, shlex, os, shutil, subprocess, sys, tempfile, time, tomllib
 sys.dont_write_bytecode = True   # no __pycache__ in exhume/tools
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -970,22 +973,85 @@ def golden(names, check=False, redigest=False):
     return 0 if all(v == 'ok' for v in res.values()) else 1
 
 
+def enhanced_sessions(names):
+    """those of NAMES (golden_sessions') that have an `enhance`: {name: enhancements}"""
+    s = tomllib.load(open(SESSIONS, 'rb'))
+    return {n: s[n]['enhance'] for n in names if 'enhance' in s.get(n, {})}
+
+
+def recording(name):
+    """session NAME's recording, or enhanced/NAME's (Exhume's golden.py rec_of)"""
+    return os.path.join(ROOT, 'tests', 'replay', *([name, 'session.rec'] if '/' in name else [name + '.rec']))
+
+
+def same_as_dos(name):
+    """the enhanced golden of session NAME has the same digests as DOS's: the enhancement did nothing"""
+    def digests(n):
+        g = json.load(open(os.path.join(ROOT, 'tests', 'replay', 'golden', n, 'golden.json')))
+        return [c['secs'] for c in g['checkpoints']]
+    return digests(name) == digests('enhanced/' + name)
+
+
+def enhanced(names):
+    """For each session with an `enhance` (the port's enhancements, docs/port/FIXES.md): its keys
+    recorded again in the port with them on (tests/replay/enhanced/NAME/session.rec, which names
+    them, so a replay has them on), that recording replayed, the two runs required identical, and the replay's
+    digests written as a golden of its own (golden/enhanced/NAME). DOS has no such run: look at the
+    screens (`rp.py show build/enhanced/NAME/replay/STATE.OUT DIR`) before committing. The session's
+    DOS golden must exist, and the enhanced run must differ from it, or it would show nothing."""
+    todo = enhanced_sessions(golden_sessions(names))
+    if not todo:
+        sys.exit('rp: none of these sessions has an `enhance`')
+    res = {}
+    for name, enh in todo.items():
+        out = os.path.join(ROOT, 'build', 'enhanced', name)
+        rec = recording('enhanced/' + name)
+        stage = session_stage(name)
+        if port_record(out, name, enhance=enh):
+            res[name] = 'the recording failed'
+            continue
+        os.makedirs(os.path.dirname(rec), exist_ok=True)
+        shutil.copyfile(os.path.join(out, 'rec', 'RECORD.OUT'), rec)
+        rep = os.path.join(out, 'replay')
+        if port_replay(rec, rep, stage=stage):
+            res[name] = 'the replay failed'
+        elif exhume('compare', os.path.join(out, 'rec'), rep, '--same-build'):
+            res[name] = 'the replay differs from the recording'
+        elif u6golden('write', 'enhanced/' + name, rep, stage, 'port'):
+            res[name] = 'not written'
+        else:
+            res[name] = 'THE SAME AS DOS' if same_as_dos(name) else 'ok'
+    print('\n== enhanced')
+    for n, r in res.items():
+        print('  %-11s %-22s %s' % (n, todo[n], r))
+    return 0 if all(r == 'ok' for r in res.values()) else 1
+
+
 def verify(names, variants, timeout=3600):
     """Each session replayed in the port's builds VARIANTS and compared with its golden (tools/
-    u6golden.py verify): every checkpoint's digests and the saved games. No DOS needed."""
+    u6golden.py verify): every checkpoint's digests and the saved games. No DOS needed. A session
+    with an `enhance` is replayed twice: DOS's recording, and the port's with the enhancement on
+    (enhanced/NAME), which must not be DOS's run."""
     work = os.path.join(ROOT, 'build', 'verify')     # not in the replay build's folder, which a rebuild empties
     res = {}
+    names = golden_sessions(names)
+    extra = enhanced_sessions(names)
     for v in variants:
         exe = port_build(v)
-        for name in golden_sessions(names):
-            rec = os.path.join(ROOT, 'tests', 'replay', name + '.rec')
-            stage = session_stage(name)
+        for name in names + ['enhanced/' + n for n in extra]:
+            rec = recording(name)
+            if not os.path.exists(rec):
+                res[(v, name)] = 'no recording (rp.py enhanced)'
+                continue
+            stage = session_stage(name.split('/')[-1])
             out = os.path.join(work, v, name)
             if port_replay(rec, out, exe, timeout=timeout, variant=v, stage=stage):
                 res[(v, name)] = 'the port failed (%s)' % os.path.join(out, 'port.log')
                 continue
             r = u6golden('verify', name, out, stage)
             res[(v, name)] = {0: 'ok', 1: 'DIFFERS', 2: 'no golden, or stale'}.get(r, 'error')
+            if r == 0 and '/' in name and same_as_dos(name.split('/')[-1]):
+                res[(v, name)] = 'THE SAME AS DOS: the enhancement does nothing'
             if v in INSTRUMENTED:
                 log = os.path.join(out, 'port.log')
                 found = sanitizer_reports(log)
@@ -1061,6 +1127,8 @@ def main():
     p = sub.add_parser('verify', help='each session in the port, against its golden (no DOS)')
     p.add_argument('names', nargs='*', help='sessions, or all (the default)')
     variant_args(p, True)
+    p = sub.add_parser('enhanced', help='the sessions with an `enhance`, recorded in the port with it on, and their goldens')
+    p.add_argument('names', nargs='*', help='sessions, or all (the default)')
     p = sub.add_parser('stage'); p.add_argument('session')
     p = sub.add_parser('port-record'); p.add_argument('out'); p.add_argument('session'); variant_args(p, False)
     p.add_argument('--fixes', help="the port's fixes (port/sys/fixes.h): all, or names")
@@ -1103,6 +1171,8 @@ def main():
     variants = PORT_VARIANTS if getattr(a, 'all', False) else (getattr(a, 'variant', None) or ['linux-gcc'])
     if a.cmd == 'golden':
         return golden(a.names, a.check, a.redigest)
+    if a.cmd == 'enhanced':
+        return enhanced(a.names)
     if a.cmd == 'verify':
         return verify(a.names, variants)
     if a.cmd == 'port-build':

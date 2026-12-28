@@ -1001,6 +1001,51 @@ feed = 10
 setup = ["party 1 2", "teleport 304 380 0", "npc 2 hp 20", "place 0x113 305 380 0 0 0 7", "place 0x113 305 380 0 0 0 7", "place 0x113 305 380 0 0 0 7", "place 0x113 305 380 0 0 0 6", "place 0x113 305 380 0 0 0 6", "place 0x113 305 380 0 0 0 5", "place 0x113 305 380 0 0 0 5", "place 0x113 305 380 0 0 0 0", "place 0x113 305 380 0 0 0 0", "place 0x113 305 380 0 0 0 4", "place 0x113 305 380 0 0 0 2", "place 0x113 305 380 0 0 0 1", "place 0x113 305 380 0 0 0 1", "place 0x113 305 380 0 0 0 3"]
 keys = "b space u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right 2 u right esc space space"
 
+# The port's enhancements (docs/port/FIXES.md). Each session with an `enhance` is recorded in DOS,
+# which the port must follow with the enhancement off, and again in the port with it on (`rp.py
+# enhanced`; its recording and golden: enhanced/NAME and golden/enhanced/NAME). The keys are chosen
+# for the run with the enhancement; in DOS some of them walk instead.
+
+# get-list: a table with nine gold coins, a dagger and wine on it. The third, two steps down; one
+# step, then up and Esc; Enter at once; the last thing left, with no list; the table by itself
+# ("Not possible")
+[enh-get]
+feed = 40
+enhance = "get-list"
+setup = ["party 1", "teleport 304 380 0", "place 0xE4 305 380 0", "place 0x73 305 380 0", "place 0x26 305 380 0", "place 0x58 305 380 0 9", "place 0xE4 303 380 0"]
+keys = "b space f1 g right down down enter g right up esc g right enter g right g left space"
+
+# click-keys: the key chosen in the pack unlocks the door beside; bread still can't be readied
+[enh-keys]
+feed = 40
+enhance = "click-keys"
+setup = ["party 1", "teleport 304 380 0", "give avatar 0x40 1 5", "give avatar 0x80 3", "place 0x129 305 380 0 0 5 9"]
+keys = "b space f1 tab right right enter right space tab right enter tab space"
+
+# click-use: the key on the door, bread eaten, gold nuggets (no use: "Can't be readied!"), a potion
+# drunk by the Avatar, a torch (it has a use, but it is readied)
+[enh-click]
+feed = 40
+enhance = "click-use"
+setup = ["party 1", "teleport 304 380 0", "npc avatar hp 10", "give avatar 0x40 1 5", "give avatar 0x80 3", "give avatar 0x5A 2", "give avatar 0x113 0 0 2", "give avatar 0x3E", "give avatar 0x59 3", "place 0x129 305 380 0 0 5 9"]
+keys = "b space f1 tab right right enter right space tab right enter tab down enter left left enter enter tab left enter tab space space"
+
+# bump-doors: a locked door without its key ("locked"), a closed one, and a locked one whose key is
+# in a bag, walked through one after the other (frames 7 and 11: doors of a north-south wall)
+[enh-doors]
+feed = 40
+enhance = "bump-doors"
+setup = ["party 1", "teleport 304 380 0", "give avatar 0xBC", "put 0x40 1 5", "place 0x129 305 380 0 0 0 7", "place 0x129 307 380 0 0 5 11", "place 0x129 303 380 0 0 6 11"]
+keys = "b space left right right right right right right space"
+
+# get-to-bag: with the bag in the pack open: wine, gold, gold again (it joins the first), a chest
+# (a bag cannot hold it: beside it)
+[enh-bag]
+feed = 40
+enhance = "get-to-bag"
+setup = ["party 1", "teleport 304 380 0", "give avatar 0xBC", "put 0x26", "place 0x73 305 380 0", "place 0x58 303 380 0 9", "place 0x62 304 381 0 0 0 1", "place 0x58 304 379 0 5"]
+keys = "b space f1 tab right right enter tab g right g left g up g down f1 space"
+
 # The whole quest, from the throne room to the ending: 5344 keys, 1486 turns, played in the port by
 # way of the eight shrines, the gargoyles' land, the balloon and the Codex. The notes in quest.keys
 # say what is done; the only cheat is GAME's own debug teleport (Alt+214), used 62 times.

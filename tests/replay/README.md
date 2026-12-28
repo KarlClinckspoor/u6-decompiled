@@ -69,6 +69,11 @@ without running DOS at all:
 - **Making one:** `rp.py golden` replays the recording in DOS twice from the session's stage,
   requires the two runs identical (dumps and saved games), then `tools/u6golden.py` writes the
   golden. `--check` compares new DOS runs with the committed golden instead, writing nothing.
+- **With an enhancement on:** a session with an `enhance` (`enh-...`) has a second recording and
+  golden, `enhanced/NAME/session.rec` and `golden/enhanced/NAME`, made by `rp.py enhanced NAME`
+  in the port, since DOS has no such run. `verify` replays both, and fails if the second has
+  DOS's digests: the enhancement would then have done nothing. Look at the second's screens
+  before committing it, as nothing else says it is right.
 - **What it holds:** digests, no game data and no dump, as Exhume's (exhume/tools/golden.py):
   - a BLAKE2b-64 digest of each dump section at each checkpoint, taken as replay.py compares
     DOS with the port (the masks, the string junk, far segments replaced by the block they

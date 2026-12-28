@@ -2,9 +2,11 @@
 with this project's two differences. tools/rp.py's `golden` and `verify` run it; it is a process
 of its own because Exhume's tools read exhume.toml when they are imported.
 
-    python3 tools/u6golden.py write NAME DOSRUN STAGE
+    python3 tools/u6golden.py write NAME DOSRUN STAGE [KIND]
         write tests/replay/golden/NAME/golden.json from DOSRUN (a DOS replay's directory, which
-        rp.py has compared with a second one: identical), the session starting from STAGE
+        rp.py has compared with a second one: identical), the session starting from STAGE. NAME
+        enhanced/SESSION with KIND port: the port's run with the session's enhancement on, which
+        DOS cannot make (rp.py enhanced)
     python3 tools/u6golden.py verify NAME RUN STAGE [KIND]
         compare RUN (a port replay's directory, or a DOS one with KIND dos) with the golden;
         exit 1 with the differences, 2 when the golden is missing or stale
@@ -137,8 +139,8 @@ def base_saves(stage):
 RC_DATA = R.DATA
 
 
-def write(name, run, stage):
-    meta = G.golden_meta(name, run, 'dosbox-x', None)
+def write(name, run, stage, kind='dosbox-x'):
+    meta = G.golden_meta(name, run, kind, None)
     base = base_saves(stage)
     meta['u6_stage'] = {'files': files_sha(stage)}
     meta['segslots_sha256'] = SLOTS_DIGEST
@@ -191,7 +193,7 @@ def verify(name, run, stage, kind='port'):
 
 def main(a):
     if len(a) >= 4 and a[0] == 'write':
-        return write(a[1], os.path.abspath(a[2]), os.path.abspath(a[3]))
+        return write(a[1], os.path.abspath(a[2]), os.path.abspath(a[3]), *a[4:5])
     if len(a) >= 4 and a[0] == 'verify':
         return verify(a[1], os.path.abspath(a[2]), os.path.abspath(a[3]), a[4] if len(a) > 4 else 'port')
     sys.exit(__doc__)
