@@ -1,5 +1,6 @@
 /* Ultima VI's names for the shared runtime (runtime/include/rtgame.h). */
 #include "rtgame.h"
+#include "session.h"
 
 const RtGame rt_game = {
 	"u6",                                   /* name */
@@ -16,4 +17,5 @@ const RtGame rt_game = {
 	/* the screen has three lines of 38 characters for each help */
 	"Logs your path, for a map, and keeps every recording. Needs Record sessions. Next start.",     /* journey_help */
 	"Inputs go to recordings/. Keeps the newest ten, or all with Hero's journey on. Next start.",   /* recording_help */
+	session_open_map,                       /* open_map */
 };

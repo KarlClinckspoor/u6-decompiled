@@ -35,5 +35,6 @@ const RtFlag rt_flags[FLAG_COUNT] = {
 	{"click-keys", "", "clicking a key in the inventory uses it and asks on what (it said \"Can't be readied!\")"},
 	{"bump-doors", "", "walking into a closed door opens it; a locked one if anyone in the party has its key"},
 	{"get-to-bag", "", "Get puts the item in the bag open in the inventory view, not beside it"},
+	{"click-use", "", "clicking an item that can't be readied uses it, if it has a use: food is eaten, a key asks on what"},
 };
 const int rt_fix_count = FIX_COUNT, rt_flag_count = FLAG_COUNT;

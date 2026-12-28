@@ -16,8 +16,9 @@
  * Replaying (--replay DIR, or the overlay's Replay tab): the saved game is copied from stage/
  * into a fresh temporary home, so the replay never touches the player's own saves, and the
  * inputs come from RECORD.OUT; it writes no dumps, and the port exits at its end (or the
- * player takes over). With --out OUT the replay runs in OUT instead and writes its dumps
- * there, to compare with the recording's (tools/rp.py port-self).
+ * player takes over: what they save then is kept in backups/SAVEGAME-takeover-... at the end).
+ * With --out OUT the replay runs in OUT instead and writes its dumps there, to compare with the
+ * recording's (tools/rp.py port-self).
  */
 #include "session.h"
 #include "osi.h"
@@ -26,6 +27,7 @@
 #include "hostfs.h"
 #include "overlay.h"
 #include "settings.h"
+#include "cartographer.h"
 
 #include <signal.h>
 #include <stdio.h>
@@ -268,6 +270,87 @@ static void stage_savegame(const char *stage)
 		hostfs_mkdirs(stage);
 }
 
+/* FROM's saved game, and its list of deleted game folder files, copied to a new folder of the
+ * player's backups/, WHAT in its name; the folder's path, or 0 when it could not all be copied */
+static const char *back_up(const char *from, const char *what)
+{
+	static char dst[1200];
+	char dir[1100], src[1100], to[1300], name[64];
+	time_t t = time(NULL);
+	size_t n = (size_t)snprintf(name, sizeof name, "SAVEGAME-%s", what);
+	strftime(name + n, sizeof name - n, "%Y%m%d-%H%M%S", localtime(&t));
+	hostfs_join(dir, sizeof dir, home, "backups");
+	hostfs_join(dst, sizeof dst, dir, name);
+	if (hostfs_mkdirs(dst) != 0)
+		return 0;
+	if (path_ci(src, sizeof src, from, "SAVEGAME") && hostfs_is_dir(src) && hostfs_copy_tree(src, dst) != 0)
+		return 0;
+	hostfs_join(src, sizeof src, from, DELETED_LIST);
+	hostfs_join(to, sizeof to, dst, DELETED_LIST);
+	if (hostfs_exists(src) && hostfs_copy_file(src, to) != 0)
+		return 0;
+	return dst;
+}
+
+/* ---- the journey of the whole playthrough, for Ultima Cartographer ---- */
+/* one log's lines added to OUT: its header only when OUT has none yet, and no last line that a
+ * crash cut short. OUT 0: nothing is written. 1 if a new game begins in it (journey.c's "new"; the
+ * logs before 2026-12-28 have a "start" at the time character creation leaves) */
+static int join_log(const char *path, FILE *out, int *lines)
+{
+	char s[512];
+	int fresh = 0, first = 1;
+	FILE *f = fopen(path, "rb");
+	if (!f)
+		return 0;
+	for (; fgets(s, sizeof s, f); first = 0) {
+		if (!strchr(s, '\n'))
+			break;
+		if (!first && (strstr(s, ",\"new\",") || (strstr(s, ",\"start\",") && strstr(s, ",\"0161-07-04 08:00\","))))
+			fresh = 1;
+		if (out && (!first || !*lines)) {
+			fputs(s, out);
+			++*lines;
+		}
+	}
+	fclose(f);
+	return fresh;
+}
+
+/* the settings screen's "Open in Cartographer" (rt_game.open_map): the browser on the game's maps
+ * with the journeys logged since the last new game, this session's included. 0, or -1 */
+int session_open_map(void)
+{
+	struct reclist l;
+	char p[1300], joined[1100], page[1100];
+	int i, oldest = -1, lines = 0, r;
+	FILE *out;
+	hostfs_join(page, sizeof page, home, "cartographer.html");
+	hostfs_join(joined, sizeof joined, home, "cartographer.jsonl");
+	list_recordings(&l);
+	/* back to the session where the game began, or the first there is */
+	for (i = 0; i < l.n; i++) {
+		snprintf(p, sizeof p, "%s/recordings/%s/" JOURNEY_FILE, home, l.names[i]);
+		if (!hostfs_exists(p))
+			continue;
+		oldest = i;
+		if (join_log(p, 0, &lines))
+			break;
+	}
+	if (oldest >= 0 && (out = fopen(joined, "wb")) != 0) {
+		for (i = oldest; i >= 0; i--) {
+			snprintf(p, sizeof p, "%s/recordings/%s/" JOURNEY_FILE, home, l.names[i]);
+			join_log(p, out, &lines);
+		}
+		fclose(out);
+	}
+	free(l.names);
+	r = cartographer_open("u6", lines ? joined : 0, page);
+	if (oldest >= 0)
+		remove(joined);		/* the page holds it */
+	return r;
+}
+
 /* whether f starts as a recording replay.c reads (its magic, rpport.h's RP_MAGIC_TAG) */
 static int is_recording(const char *f)
 {
@@ -281,8 +364,16 @@ static int is_recording(const char *f)
 
 /* A fault in the port: the recording's buffered runs are written and its file closed, so the
  * black box holds the session up to the fault, then the fault goes on as it would have. */
+#ifdef _WIN32
+static void log_crash(void);	/* below, with windows.h */
+#else
+static void log_crash(void) {}	/* the system says it: a core dump, or the shell's message */
+void session_catch_crashes(void) {}
+#endif
+
 static void on_fault(int sig)
 {
+	log_crash();
 	rp_blackbox_close(1);
 	signal(sig, SIG_DFL);
 	raise(sig);
@@ -356,12 +447,14 @@ int session_start(const char *home_dir, const char *replay, const char *replay_o
 			snprintf(rec_dir, sizeof rec_dir, "%s", record);
 		} else {
 			time_t t = time(NULL);
-			struct tm *tm = localtime(&t);
 			char name[32];
-			strftime(name, sizeof name, "%Y%m%d-%H%M%S", tm);
 			hostfs_join(recs, sizeof recs, home, "recordings");
 			hostfs_mkdirs(recs);
-			hostfs_join(rec_dir, sizeof rec_dir, recs, name);
+			do {	/* a second session in the same second: the next free name */
+				strftime(name, sizeof name, "%Y%m%d-%H%M%S", localtime(&t));
+				hostfs_join(rec_dir, sizeof rec_dir, recs, name);
+				t++;
+			} while (hostfs_exists(rec_dir));
 		}
 		hostfs_mkdirs(rec_dir);
 		hostfs_join(stage, sizeof stage, rec_dir, "stage");
@@ -389,8 +482,15 @@ void session_end(void)
 	if (u6_journey_close(mode == S_REPLAY && !plat_quit_requested() && !leaving))
 		replay_differs = 1;
 	if (temp_home && game_home[0] && strcmp(game_home, home)) {
-		hostfs_remove_tree(game_home);
+		const char *kept = took_over ? back_up(game_home, "takeover-") : 0;
 		temp_home = 0;
+		if (took_over && !kept) {
+			plat_log("the saved game after the take-over could not be kept in backups/: it is in %s", game_home);
+			return;
+		}
+		if (kept)
+			plat_log("the saved game after the take-over is in %s", kept);
+		hostfs_remove_tree(game_home);
 	}
 }
 
@@ -436,24 +536,18 @@ int session_can_start_new_game(void)
 
 void session_new_game(void)
 {
-	char src[1100], dir[1100], dst[1100], name[64];
-	time_t t = time(NULL);
-	strftime(name, sizeof name, "SAVEGAME-%Y%m%d-%H%M%S", localtime(&t));
-	hostfs_join(dir, sizeof dir, home, "backups");
-	hostfs_mkdirs(dir);
-	hostfs_join(dst, sizeof dst, dir, name);
-	hostfs_mkdirs(dst);
-	if (path_ci(src, sizeof src, home, "SAVEGAME") && hostfs_is_dir(src)) {
-		hostfs_copy_tree(src, dst);
+	char src[1100];
+	const char *kept = back_up(home, "");
+	if (!kept) {
+		plat_message("The saved game could not be copied to backups/ in the home folder: no new game.");
+		return;
+	}
+	if (path_ci(src, sizeof src, home, "SAVEGAME") && hostfs_is_dir(src))
 		hostfs_remove_tree(src);
-	}
 	hostfs_join(src, sizeof src, home, DELETED_LIST);
-	if (hostfs_exists(src)) {
-		hostfs_join(dir, sizeof dir, dst, DELETED_LIST);
-		hostfs_copy_file(src, dir);
+	if (hostfs_exists(src))
 		remove(src);
-	}
-	plat_log("new game: the previous saved game is in %s", dst);
+	plat_log("new game: the previous saved game is in %s", kept);
 	restart(0, 0);
 }
 
@@ -496,6 +590,70 @@ static FILE *open_self(void)
 	char exe[1100];
 	DWORD n = GetModuleFileNameA(NULL, exe, sizeof exe);
 	return n && n < sizeof exe ? fopen(exe, "rb") : 0;
+}
+
+/* A crash's details in the log: the exception, where, and the return addresses on the stack, as
+ * offsets into the program (in a build of the same commit, not stripped, addr2line -f -e u6.exe
+ * names 0x140000000 + the offset). The compiler's start-up
+ * code turns an exception into a signal before any "unhandled" filter sees it, so with on_fault's
+ * handlers set (a recorded session) such a filter alone is never called: note_crash, which comes
+ * before everything, only notes the exception, as the program may still deal with it, and
+ * whichever of the two ends the program logs it. */
+static EXCEPTION_RECORD crash_what;
+static CONTEXT crash_where;
+static volatile LONG crash_noted;
+
+static LONG WINAPI note_crash(EXCEPTION_POINTERS *e)
+{
+	if (e->ExceptionRecord->ExceptionCode >= 0xC0000000u) {	/* an error, not a debug message */
+		crash_what = *e->ExceptionRecord;
+		crash_where = *e->ContextRecord;
+		crash_noted = 1;
+	}
+	return EXCEPTION_CONTINUE_SEARCH;
+}
+
+static void log_crash(void)
+{
+	uintptr_t base = (uintptr_t)GetModuleHandleA(0), end;
+	IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
+	if (!crash_noted)
+		return;		/* abort(), a signal raised by hand */
+	crash_noted = 0;
+	end = base + nt->OptionalHeader.SizeOfImage;
+	plat_log("crash: exception %08lX at %p (u6.exe at %p)", (unsigned long)crash_what.ExceptionCode,
+		crash_what.ExceptionAddress, (void *)base);
+	if (crash_what.ExceptionCode == EXCEPTION_ACCESS_VIOLATION && crash_what.NumberParameters >= 2)
+		plat_log("crash: %s address %p", crash_what.ExceptionInformation[0] == 1 ? "writing" : crash_what.ExceptionInformation[0] ? "running" : "reading",
+			(void *)crash_what.ExceptionInformation[1]);
+#ifdef _WIN64
+	{
+		/* the words on the crashed stack that point into the program: its return addresses
+		 * (and some stale ones), up to the stack's end */
+		uintptr_t *sp = (uintptr_t *)crash_where.Rsp, *top = (uintptr_t *)((NT_TIB *)NtCurrentTeb())->StackBase;
+		int i, n = 0;
+		if (crash_where.Rip >= base && crash_where.Rip < end)
+			plat_log("crash: rip u6.exe+0x%llx", (unsigned long long)(crash_where.Rip - base));
+		for (i = 0; i < 512 && n < 24 && sp + i < top; i++)
+			if (sp[i] >= base && sp[i] < end) {
+				plat_log("crash:   [rsp+%x] u6.exe+0x%llx", i * 8, (unsigned long long)(sp[i] - base));
+				n++;
+			}
+	}
+#endif
+}
+
+static LONG WINAPI on_crash(EXCEPTION_POINTERS *e)
+{
+	(void)e;
+	log_crash();
+	return EXCEPTION_CONTINUE_SEARCH;
+}
+
+void session_catch_crashes(void)
+{
+	AddVectoredExceptionHandler(1, note_crash);
+	SetUnhandledExceptionFilter(on_crash);
 }
 
 /* _execv joins the arguments with spaces: quote the ones that have spaces */

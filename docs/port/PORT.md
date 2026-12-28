@@ -95,8 +95,15 @@ usual GOG folders.
   - Sound: the PC speaker effects and their volume; the music and its volume.
   - Game: the game folder, recording on/off, the Hero's journey on/off, the main menu at start, show the screen at
     start, New game (your
-    saved game moves to `backups/` and the game folder's own, as installed, comes back).
-  - Replay: the recordings, to watch; while one plays, its speed and "take over".
+    saved game moves to `backups/` and the game folder's own, as installed, comes back), and
+    Open in Cartographer: the game's maps in your browser
+    ([Ultima Cartographer](https://karlclinckspoor.github.io/UltimaCartographer/)), with the
+    Hero's journey since your last new game drawn on them. The log stays on your computer: the
+    port writes `cartographer.html` in the home folder, and that page hands it to the site in
+    the part of the address that browsers do not send.
+  - Replay: the recordings, to watch; while one plays, its speed and "take over". What you save
+    after taking over is kept in `backups/SAVEGAME-takeover-...` when the port ends; your own
+    saved game is not touched.
   - Fixes and Enhance: each fix and each enhancement on or off, with a row that turns them
     all on or off, and the selected one's description underneath. The choice is saved as
     `fixes=` and `enhance=` and applies at the next start, because a session keeps its set
@@ -107,11 +114,11 @@ usual GOG folders.
 
 ## Fixes of the original's faults
 
-The port can fix the faults the code review rated critical or high (docs/CODE_REVIEW.md), all at once:
+The port can fix the faults the code review rated critical or high (docs/CODE_REVIEW.md), and four smaller ones, all at once:
 `--fixes all`, `fixes=all` in `u6port.cfg`, or the settings screen's Fixes tab (F11). They are
 **off by default**, and off the port plays exactly as DOS.
 
-On, they correct nineteen faults. The nine critical ones:
+On, they correct 23 faults. The nine critical ones:
 - the vortex cube ending the game for eight potions;
 - the inventory hang;
 - the spell cast at a map target;
@@ -134,6 +141,9 @@ The ten high ones:
 - objects just across a region boundary not seen for a few steps;
 - dropping part of a stack taking from the wrong stack.
 
+The four smaller ones: `fishing-water`, `explosion-area`, `egg-modes` and `submission-amulet`
+(`--fixes list` describes each).
+
 Enhancements, which change what the original does by design, are turned on apart from the fixes:
 `--enhance NAMES` or `all`, `enhance=` in `u6port.cfg` (`--enhance list`), or the Enhance tab (F11):
 - `moonstone-guard` asks before a moonstone is buried;
@@ -143,7 +153,8 @@ Enhancements, which change what the original does by design, are turned on apart
 - `get-list` is `choose-get` with whole names, and tables offered only when nothing else is there;
 - `click-keys` uses a key clicked in the inventory, asking on what;
 - `bump-doors` opens a door walked into, with the party's key if it is locked;
-- `get-to-bag` makes Get fill the bag open in the inventory view.
+- `get-to-bag` makes Get fill the bag open in the inventory view;
+- `click-use` uses whatever is clicked in the inventory that can't be readied and has a use.
 
 A session played with fixes is recorded with them and replays with them. What each one does,
 how they are built (port-only lines in SRC, so GAME.EXE stays identical) and how they are tested:
@@ -181,7 +192,9 @@ with `--video`, it becomes a video at the game's real pace, whatever the replay'
 `--speed 0` it takes seconds, and it can also be made while watching it in the window at 2, 4
 or 8. The frames are taken when the replay's clock advances, at the same point of the game every
 run, so the same recording always gives the same video. They show the game's screen without the
-port's overlay. ffmpeg must be installed (or named by `U6_FFMPEG`). A recording made with fixes
+port's overlay. The game's music is in the video, at the volume of the settings screen, each song
+from the frame at which the game started it; the PC speaker's effects are not. While a session is
+filmed, nothing is heard. ffmpeg must be installed (or named by `U6_FFMPEG`). A recording made with fixes
 or enhancements replays and films with them.
 
 A `--record` session also writes the state dumps (`STATE.OUT`, docs/replay.md) at every key,
@@ -198,7 +211,8 @@ the build (a hash of the program). Each other line is one entry:
     [turn, event, x, y, z, time, type, party, rng]
     [118,"turn",307,349,0,"0161-07-04 08:13",410,4,2882339]
 
-- `event`: `turn` (a turn ended), `start`, `save`, `restore`, `teleport` and `level` (the new
+- `event`: `turn` (a turn ended), `start`, `new` (instead of `start`, for a game never played: its
+  clock is still at 08:00 on 4 July 161; logs made before 2026-12-28 have `start`), `save`, `restore`, `teleport` and `level` (the new
   place, after a teleport or a ladder, hole or entrance), `moongate` and `redgate` (the old
   place; a `teleport` follows), `orb` (the Orb of the Moons made a gate), `death`,
   `resurrect`, `ending`.
@@ -242,9 +256,8 @@ or its replay.
     --fixes LIST        fix the original's faults: all, none, or names (--fixes list;
                         docs/port/FIXES.md); off by default. With --dos-replay (tests) a DOS
                         recording is replayed with them
-    --enhance LIST      changes to the original's design: all, none, or names (--enhance
-                        list: moonstone-guard, which asks before burying a moonstone); off by
-                        default
+    --enhance LIST      changes to the original's design: all, none, or names (--enhance list
+                        describes them; docs/port/FIXES.md); off by default
     --keys SCRIPT       type keys at given times (tests): "1500:up 2000:a 2500:^s"; each
                         key waits until the game has taken the one before. The mouse too, in
                         the game's pixels: MS:mouse:X,Y moves it, MS:click:X,Y and
@@ -353,7 +366,8 @@ or its replay.
 - **gate:** `tools/gate.py check` on Ubuntu, with snap DOSBox-X: the three programs rebuilt with
   the original toolchain, byte-identical to the originals.
 - **verify:** every session against its golden (`rp.py verify all`) on Linux gcc, Linux clang,
-  macOS, and Windows gcc and clang (the image's MSYS2). It runs on pushes to `portable`, by
+  macOS, and Windows gcc and clang (the image's MSYS2), and with the two memory checks on Linux
+  (`linux-ubsan` and `linux-msan`, below), where a report fails the session. It runs on pushes to `portable`, by
   hand, and for pull requests from this repository's own branches, as does the gate.
 
 The game is never in this repository. `gate` and `verify` take it from an encrypted bundle, as Exhume
@@ -373,7 +387,8 @@ does (exhume/docs/ci-bundle.md):
 
 `.github/workflows/port-release.yml` ("port builds") builds the downloads: Linux (Ubuntu 22.04,
 clang), Windows (MinGW, cross-compiled) and macOS (Apple Silicon, macOS 11 and later, SDL2
-built from source and shipped beside `u6`). A `port-v*` tag publishes them as a release.
+built from source and shipped beside `u6`). It runs when the sources, `runtime` or `exhume`
+change on `portable`. A `port-v*` tag publishes them as a release.
 
 To make the bundle again after a change to the game files or the toolchain, run
 `sh tools/makebundle.sh` and commit the new file in place of the old one.

@@ -374,6 +374,14 @@ static void attach(void)
 	}
 }
 
+/* --video: the next frames of the music, mono (video.c, with no audio device open) */
+void adlib_video_render(int16_t *out, int frames, int rate)
+{
+	attach();
+	memset(out, 0, (size_t)frames * sizeof out[0]);
+	render(out, frames, rate);
+}
+
 /* ---- the entries ---- */
 
 void MUSDRV_0(int port)

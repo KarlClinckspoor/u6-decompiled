@@ -96,14 +96,32 @@ the same way.
 | `click-keys` | Clicking a key in the inventory says "Can't be readied!" | It is the Use command on that key: "Use-key", "On", then point at the door or chest. |
 | `bump-doors` | Walking into a closed door only bumps. | A straight step opens it ("Open-oaken door", "opened!") and the next goes through. A locked one is unlocked first if anyone in the party carries its key, bags included; lockpicks are never tried. A magic lock stays shut, and a trap goes off as with Use. |
 | `get-to-bag` | Get puts the item in the character's own inventory, whatever is shown. | With the taker's inventory shown and a bag open in it, the item goes into the bag, if it may (Move's rules: no chests, only moonstones in the vortex cube). The weight limit still counts all that is carried. |
+| `click-use` | Clicking an item that has no place to be worn or held says "Can't be readied!" | If it has a use, it is the Use command on it: food is eaten, a potion asks who drinks it, a moonstone is buried (or asks first, with `moonstone-guard`). It does all `click-keys` does. What can be readied still is, a torch or a shovel for example. |
 
 A recording holds the names of what it was played with, so a new enhancement is off when an older
 recording replays. Changing what an existing one does would break the recordings made with it:
 that is why `get-list` is not a change to `choose-get`. Names, not positions, are kept, so adding
 to the table (at most 32 in all, RT_FLAG_MAX) does not affect them.
 
-The last four (2026-12-21) are in objcmd.c (CmdGet, EnhCanTake, EnhOpenBag, EnhBumpDoor),
-console.c (CON_getch's CMD_READY) and npctrack.c (PartyAdvance). They have no test session yet.
+The table is now full. Another flag needs a wider `enhance_on` in the shared runtime.
+
+The last five are in objcmd.c (CmdGet, EnhCanTake, EnhOpenBag, EnhBumpDoor), console.c
+(CON_getch's CMD_READY) and npctrack.c (PartyAdvance). Each has a session: `enh-get` (get-list),
+`enh-keys` (click-keys), `enh-doors` (bump-doors), `enh-bag` (get-to-bag) and `enh-click`
+(click-use). DOS recorded them, and with the enhancement off the port is identical. The same keys
+were recorded in the port with it on, the screens looked at, and that run kept as a golden of its
+own (`rp.py enhanced`, tests/replay/README.md); `rp.py verify` checks both.
+
+Not here: Martian Dreams' and Savage Empire's `shop-wrap`. Their shops can be made to wrap a price or an amount
+by typing a large number. Ultima VI's cannot (all 43 places where a conversation asks for a
+number were read, 2026-12-28):
+- **The amount:** shops refuse or cut it above 50 to 500, or sell one at a time until the gold
+  or the strength runs out; gifts and bets are compared with the gold carried. The scripts read
+  a number unsigned, so one typed as negative is a large one.
+- **The price:** where a shop multiplies it by the amount, one costs 40 gold at most and it sells
+  at most 100 (food: 4 gold, 200), so at most 4,000.
+- **What is left:** the number itself wraps at 65,536 as it is typed (65,541 is 5), which gives
+  nothing away.
 
 `grouped-finds`, `look-tile` and `choose-get` are in objcmd.c (EnhTileObjs and EnhPrintGrouped; SearchObj, CmdLook, CmdGet).
 A name without the game's plural endings gets English's ("axe" to "axes"). Two sessions test them.

@@ -1685,8 +1685,12 @@ call return CMD_TARGET at once since Selection is already filled*/
 			case CMD_READY:/*Ready ...*/
 #ifndef __TURBOC__
 				/*enhancement click-keys: the Use command on this key, as if U had been pressed and
-				  the key chosen (Selection is already the key); it asks "On" what*/
-				if(U6_FIX(ENH_CLICK_KEYS) && GetType(Selection.obj) == OBJ_KEY && PickpocketActive == 0) {
+				  the key chosen (Selection is already the key); it asks "On" what.
+				  click-use: the same for any item with a use and no place to be worn or held*/
+				if(PickpocketActive == 0 && (
+					(U6_FIX(ENH_CLICK_KEYS) && GetType(Selection.obj) == OBJ_KEY) ||
+					(U6_FIX(ENH_CLICK_USE) && STAT_GetEquipSlot(Selection.obj) == -1 && IsUsableType(GetType(Selection.obj)))
+				)) {
 					DrawSlotCursor(0);
 					FreeAimMode = 0;
 					SelectMode = 1;

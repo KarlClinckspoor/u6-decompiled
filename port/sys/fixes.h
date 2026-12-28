@@ -51,7 +51,8 @@ enum {
 	ENH_CLICK_KEYS,         /* a key clicked in the inventory is used, not readied */
 	ENH_BUMP_DOORS,         /* walking into a door opens it, with the party's key if locked */
 	ENH_GET_TO_BAG,         /* Get puts the item in the container shown in the inventory */
-	FLAG_COUNT
+	ENH_CLICK_USE,          /* click-keys for every item with a use that can't be readied */
+	FLAG_COUNT              /* 32, all that enhance_on holds (RT_FLAG_MAX) */
 };
 
 #endif

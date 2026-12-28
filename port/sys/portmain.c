@@ -305,7 +305,7 @@ static void usage(void)
 		"  --fixes LIST        fix the original game's faults: all, none, or names (--fixes list);\n"
 		"                      off by default: the port then plays exactly as DOS\n"
 		"  --enhance LIST      changes to the original's design: all, none, or names\n"
-		"                      (--enhance list: moonstone-guard); off by default\n"
+		"                      (--enhance list); off by default\n"
 		"  --scale N, --fullscreen, --no-aspect, --no-integer, --no-audio\n"
 		"  --settings          open the settings screen before the game\n"
 		"  --menu, --game      start with the main menu (U.EXE: title, introduction,\n"
@@ -427,12 +427,13 @@ int main(int argc, char **argv)
 		hostfs_join(logp, sizeof logp, home, "u6port.log");
 		plat_log_to(logp);
 	}
+	session_catch_crashes();
 	memset(&cfg, 0, sizeof cfg);
 	cfg.scale = scale ? scale : settings.scale;
 	cfg.fullscreen = fullscreen >= 0 ? fullscreen : settings.fullscreen;
 	cfg.aspect = aspect >= 0 ? aspect : settings.aspect;
 	cfg.integer_scale = integer >= 0 ? integer : settings.integer_scale;
-	cfg.audio = audio && !hidden;
+	cfg.audio = audio && !hidden && !video_path;	/* a video takes the music for itself (video.c) */
 	cfg.volume = settings.sound ? settings.volume : 0;
 	cfg.hidden = hidden;
 	cfg.title = "Ultima VI";

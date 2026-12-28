@@ -23,8 +23,15 @@ void plat_log(const char *fmt, ...);
 
 static const char *const names[] = {	/* hookgame.h's JRN_ values */
 	"start", "turn", "save", "restore", "teleport", "level", "moongate", "redgate", "orb",
-	"death", "resurrect", "ending"
+	"death", "resurrect", "ending", "new"
 };
+/* a "start" of a game never played: the game itself keeps no mark of one, but its clock still
+ * reads as character creation left it (the first turns move it on, and it never comes back) */
+#define JRN_NEW (JRN_ENDING + 1)
+static int is_new_game(void)
+{
+	return Date_Y == 161 && Date_M == 7 && Date_D == 4 && Time_H == 8 && Time_M == 0;
+}
 
 static FILE *out, *against;
 static char header[200];
@@ -92,10 +99,12 @@ static int leader(void)
 
 void u6_journey(int event)
 {
-	char s[160], rec[256];
+	char s[160], rec[256], old[160];
 	int o, x, y, z;
 	if (!out && !against)
 		return;
+	if (event == JRN_START && is_new_game())
+		event = JRN_NEW;
 	if (!begun)
 		begin();
 	if (event == JRN_TURN)
@@ -109,16 +118,18 @@ void u6_journey(int event)
 		y = MapY;
 		z = MapZ;
 	}
-	snprintf(s, sizeof s, "[%lu,\"%s\",%d,%d,%d,\"%04u-%02u-%02u %02u:%02u\",%d,%d,%lu]\n", turn, names[event],
-		x, y, z, (unsigned)Date_Y, (unsigned)Date_M, (unsigned)Date_D,
-		(unsigned)Time_H, (unsigned)Time_M, (int)GetType(o), (int)PartySize, (unsigned long)u6_rand_seed());
+#define ENTRY(to, name) snprintf(to, sizeof to, "[%lu,\"%s\",%d,%d,%d,\"%04u-%02u-%02u %02u:%02u\",%d,%d,%lu]\n", turn, name, \
+		x, y, z, (unsigned)Date_Y, (unsigned)Date_M, (unsigned)Date_D, \
+		(unsigned)Time_H, (unsigned)Time_M, (int)GetType(o), (int)PartySize, (unsigned long)u6_rand_seed())
+	ENTRY(s, names[event]);
+	ENTRY(old, names[event == JRN_NEW ? JRN_START : event]);	/* the logs before 2026-12-28 had no "new" */
 	put_line(s);
 	if (against && !differs && !ended) {
 		/* the log may end within a turn, where the window was closed or the port crashed; the
 		 * replay plays that turn out, up to the first key the recording does not have */
 		if (!fgets(rec, sizeof rec, against))
 			ended = 1;
-		else if (strcmp(rec, s)) {
+		else if (strcmp(rec, s) && strcmp(rec, old)) {
 			differs = 1;
 			plat_log("journey: THE REPLAY DIFFERS from its recording at turn %lu\n  recorded %s  replayed %s",
 				turn, rec, s);
