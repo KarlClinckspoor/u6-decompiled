@@ -1298,6 +1298,15 @@ typedef struct {
 
 #define _ScratchBuf ((t40x40 far *)ScratchBuf)
 
+/*a neighbour's resistance: the original also reads those off the area's edge, which PTH_Visit
+  then refuses whatever they are; the port does not read them*/
+#ifdef __TURBOC__
+#define PTH_RESIST(y, x) _ScratchBuf->PTH_resist[y][x]
+#else
+#define PTH_RESIST(y, x) \
+	((y) >= 0 && (y) < AREA_H && (x) >= 0 && (x) < AREA_W ? _ScratchBuf->PTH_resist[y][x] : 0xff)
+#endif
+
 /*x/y increments for the 4 path directions N, E, S, W*/
 /*185A*/char PTH_DirX[] = { 0,1,0,-1};
 /*185E*/char PTH_DirY[] = {-1,0,1, 0};
@@ -1608,10 +1617,10 @@ static /*C_1E0F_2C9D*/PTH_ReversePath(int16 index) {
 		cost = _ScratchBuf->PTH_map[y][x];
 		flag_80 = cost & 0x80;
 		cost &= 0x7f;
-		PTH_Visit(_ScratchBuf->PTH_resist[y][x - 1] + cost, x - 1, y, flag_80);
-		PTH_Visit(_ScratchBuf->PTH_resist[y][x + 1] + cost, x + 1, y, flag_80);
-		PTH_Visit(_ScratchBuf->PTH_resist[y - 1][x] + cost, x, y - 1, flag_80);
-		PTH_Visit(_ScratchBuf->PTH_resist[y + 1][x] + cost, x, y + 1, flag_80);
+		PTH_Visit(PTH_RESIST(y, x - 1) + cost, x - 1, y, flag_80);
+		PTH_Visit(PTH_RESIST(y, x + 1) + cost, x + 1, y, flag_80);
+		PTH_Visit(PTH_RESIST(y - 1, x) + cost, x, y - 1, flag_80);
+		PTH_Visit(PTH_RESIST(y + 1, x) + cost, x, y + 1, flag_80);
 		/*bucket empty: advance to the next non-empty one*/
 		if(_ScratchBuf->PTH_rank[PTH_Cur] < 0) {
 			while(PTH_Cur < PTH_MaxCost && _ScratchBuf->PTH_rank[PTH_Cur] < 0)
@@ -1880,7 +1889,7 @@ static /*C_1E0F_387D*/__DoOnPath(int16 objNum, int16 x, int16 y) {
 		PathObject[index] = 0;
 		/*blocked right next to the goal: good enough
 		(note: DirIncrX[info] uses the raw path byte, not (info & 3) << 1)*/
-		if(GetX(objNum) + DirIncrX[info] == x && GetY(objNum) + DirIncrY[info] == y)
+		if(GetX(objNum) + DIR_INCR_X(info) == x && GetY(objNum) + DIR_INCR_Y(info) == y)
 			StartScheduleAction(objNum);
 	}
 }
@@ -2112,7 +2121,7 @@ static /*C_1E0F_3E27*/__NewPathIndex() {
 			/*Leader[] holds the furniture kind (index in FurnitureTypes)*/
 			PTH_Index = __NewPathIndex();
 			if(PTH_Index < 8) {
-				PTH_FindPath(objNum, -1, FurnitureTypes[Leader[objNum]]);
+				PTH_FindPath(objNum, -1, FURNITURE_TYPE(Leader[objNum]));
 				SubMov(objNum, 5);
 			} else {
 				MovePts[objNum] = 0;
@@ -2268,7 +2277,12 @@ static /*C_1E0F_436A*/__ComputeResistance(int16 unusedObj) {
 				schedEntry = SchedIndex[objNum] + SchedPointer[objNum];
 				xyz = Schedule[schedEntry].xyz;
 				PTH_FindPath(objNum, GetCoordX(xyz), GetCoordY(xyz));
+#ifdef __TURBOC__
 				while(PathObject[PTH_Index] && PTH_Index < 8)
+#else
+				/*the limit first: the original reads PathObject[8] before it stops, to no effect*/
+				while(PTH_Index < 8 && PathObject[PTH_Index])
+#endif
 					PTH_Index ++;
 				if(PTH_Index == 8)
 					break;

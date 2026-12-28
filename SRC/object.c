@@ -1989,6 +1989,15 @@ void FixDropRest(void) {
               non-warm tile.
   Nothing is shown on hidden cells nor, except warm tiles under
   infravision, on dark ones; egg objects are never shown.*/
+/*the 11x11 cells as one row of 121: the lens beam (CR-006) passes x = 11 and x = -1, and the port
+  keeps DOS's layout there (u6_bss), so it reaches the same bytes*/
+#ifdef __TURBOC__
+#define CELL_TILE(y, x) Tile_11x11[y][x]
+#define CELL_OBJ(y, x) Obj_11x11[y][x]
+#else
+#define CELL_TILE(y, x) (*(int16 *)((unsigned char *)Tile_11x11 + ((y) * 11 + (x)) * 2))
+#define CELL_OBJ(y, x) (*((unsigned char *)Obj_11x11 + (y) * 11 + (x)))
+#endif
 /*C_1184_347C*/ShowObject(int16 tileFrame, int16 x, int16 y, int16 mode) {
 	unsigned char *slot;
 	int16 tile;
@@ -1998,7 +2007,7 @@ void FixDropRest(void) {
 	tile = tileFrame & 0x7ff;
 	if(BaseTile[OBJ_EGG] == tile)
 		return;
-	mapTile = Tile_11x11[y][x];
+	mapTile = CELL_TILE(y, x);
 	if(mapTile == TIL_HIDDEN)
 		return;
 	if(mapTile == TIL_DARKNESS) {
@@ -2006,7 +2015,7 @@ void FixDropRest(void) {
 			return;
 	}
 	if(IsTileBa(tile)) {
-		Tile_11x11[y][x] = tileFrame;
+		CELL_TILE(y, x) = tileFrame;
 		return;
 	}
 	node = CellObjNext[0];
@@ -2014,7 +2023,7 @@ void FixDropRest(void) {
 		return;
 	CellObjNext[0] = CellObjNext[node];
 	CellObjTile[node] = tileFrame;
-	slot = &(Obj_11x11[y][x]);
+	slot = &(CELL_OBJ(y, x));
 	if(IsTileFor(tile) || mode == 2) {
 		onTop = 1;
 		if(mode & 1) {

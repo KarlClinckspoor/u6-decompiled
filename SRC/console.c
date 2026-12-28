@@ -2004,6 +2004,11 @@ ch < 0 (-1): flush: draw the pending part of the line without ending it
 
 /*output string str (no escapes)*/
 /*C_0C9C_32F8*/CON_PutsRaw(unsigned char far *str) {
+#ifndef __TURBOC__
+	/*a $ variable never set (CR-053): DOS reads the string at DS:0, whose first byte is 0*/
+	if(!str)
+		return;
+#endif
 	while(*str)
 		CON_putch0(*str++);
 }

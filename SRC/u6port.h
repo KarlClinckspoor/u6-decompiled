@@ -103,6 +103,31 @@ void u6_writable(char *buf, const char *init, unsigned n);
 #define FOUNTAIN_WISH(i) ((i) < 5 ? FountainWishes[i] : "")
 #endif
 
+/*tables the original reads past their ends (docs/CODE_REVIEW.md, CR-031, CR-045, CR-061 and
+  npctrack.c's furniture kinds): under Turbo C the original tokens, so the gate is unchanged; in
+  the port u6_dos_byte (port/game/rpport.c) gives the byte DOS has at DS:off, since what follows
+  a table there is something else here. Offsets wrap at 16 bits, as DOS's do*/
+#ifdef __TURBOC__
+#define DIR_INCR_X(i) DirIncrX[i]
+#define DIR_INCR_Y(i) DirIncrY[i]
+#define SPREAD_DIRS(row, col) SpreadDirTable[row][col]
+#define MISSILE_ANGLE(row, col) MissileAngles[row][col]
+#define FURNITURE_TYPE(i) FurnitureTypes[i]
+#else
+int u6_dos_byte(unsigned off);
+#define DIR_INCR_X(i) ((unsigned)(i) < 8 ? DirIncrX[i] : (signed char)u6_dos_byte(0x01A2 + (i)))
+#define DIR_INCR_Y(i) ((unsigned)(i) < 8 ? DirIncrY[i] : (signed char)u6_dos_byte(0x01AA + (i)))
+#define SPREAD_DIRS(row, col) \
+	((unsigned)(row) < 11 && (unsigned)(col) < 11 ? SpreadDirTable[row][col] : \
+	u6_dos_byte(0x19AC + (row) * 11 + (col)))
+#define MISSILE_ANGLE(row, col) \
+	((unsigned)(row) < 16 && (unsigned)(col) < 16 ? MissileAngles[row][col] : \
+	u6_dos_byte(0x2A5C + (row) * 16 + (col)))
+#define FURNITURE_TYPE(i) \
+	((unsigned)(i) < 4 ? FurnitureTypes[i] : \
+	(int16)(u6_dos_byte(0x1799 + 2 * (i)) | u6_dos_byte(0x179A + 2 * (i)) << 8))
+#endif
+
 /*STACK_JUNK_FILL(a, v): Exhume's STACK_JUNK_SET (portable.h) for every element of a local
   array the original may read before it sets it: nothing under Turbo C, so GAME.EXE's bytes
   are the same (the gate proves it); in the replay build and the port each element starts as

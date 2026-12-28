@@ -208,7 +208,12 @@ keeps the 4 nearest sound emitting objects, sorted by distance*/
 		return;
 	}
 	/*insertion point*/
+#ifdef __TURBOC__
 	for(; MUS_AmbientDist[pos] <= distance && pos < MUS_AmbientCount; pos ++);
+#else
+	/*the count first: with 4 sources the original reads MUS_AmbientDist[4], to no effect (CR-147)*/
+	for(; pos < MUS_AmbientCount && MUS_AmbientDist[pos] <= distance; pos ++);
+#endif
 	if(pos >= 4)
 		return;
 	/*shift the farther ones (the 4th is dropped)*/

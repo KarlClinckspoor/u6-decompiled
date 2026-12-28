@@ -605,13 +605,13 @@ static /*C_2337_0A14*/__GetWeaponRange(int16 objNum) {
 		missileTile = 0;
 
 	if(typ == OBJ_TRIPLE_CROSSBOW) {/*triple crossbow: 3 bolts, the side ones 1 tile apart*/
-		spreadDirs = SpreadDirTable[*pY_dest - GetY(att_objNum) + 5][*pX_dest - GetX(att_objNum) + 5];
+		spreadDirs = SPREAD_DIRS(*pY_dest - GetY(att_objNum) + 5, *pX_dest - GetX(att_objNum) + 5);
 		TripleBoltX[0] = *pX_dest;
-		TripleBoltX[1] = *pX_dest + DirIncrX[spreadDirs >> 4];
-		TripleBoltX[2] = *pX_dest + DirIncrX[spreadDirs & 0xf];
+		TripleBoltX[1] = *pX_dest + DIR_INCR_X(spreadDirs >> 4);
+		TripleBoltX[2] = *pX_dest + DIR_INCR_X(spreadDirs & 0xf);
 		TripleBoltY[0] = *pY_dest;
-		TripleBoltY[1] = *pY_dest + DirIncrY[spreadDirs >> 4];
-		TripleBoltY[2] = *pY_dest + DirIncrY[spreadDirs & 0xf];
+		TripleBoltY[1] = *pY_dest + DIR_INCR_Y(spreadDirs >> 4);
+		TripleBoltY[2] = *pY_dest + DIR_INCR_Y(spreadDirs & 0xf);
 		numBolts = TestObj(att_objNum, OBJ_BOLT);
 		if(numBolts > 3)
 			numBolts = 3;
@@ -2295,8 +2295,14 @@ static /*C_2337_43D2*/__TryGrowVine(int16 objNum, int16 dir) {
 		return 0;
 	vineObj = AddMapObj(OBJ_TANGLE_VINE_VINE, LOCAL, QualQuan(objNum, 0), x, y, MapZ);
 	if(vineObj >= 0) {
+#ifdef __TURBOC__
 		SetFrame(vineObj, VineFrames[prev_dir][dir >> 1]);
 		SetFrame(objNum, VineFrames[dir][OSI_rand(0, 3)]);
+#else
+		/*the table as its 16 bytes: a row is really 4 long, starting at an even dir*/
+		SetFrame(vineObj, ((unsigned char *)VineFrames)[prev_dir * 2 + (dir >> 1)]);
+		SetFrame(objNum, ((unsigned char *)VineFrames)[dir * 2 + OSI_rand(0, 3)]);
+#endif
 		return 1;
 	}
 	MoveObj(objNum, x, y, MapZ);

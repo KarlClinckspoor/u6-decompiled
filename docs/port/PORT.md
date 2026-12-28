@@ -418,3 +418,8 @@ DOS, every checkpoint and the saves (the long run: all 2,079).
     loop reads `MUS_AmbientDist[4]` before its count test ends it. That read cannot change
     the result (either test ends the loop at 4, and `pos >= 4` returns), so it is harmless
     in DOS and in the port (docs/CODE_REVIEW.md, CR-147).
+
+**Since 2026-12-28** none of the out-of-bounds sites is left in `linux-ubsan`: the port indexes
+the 2-D tables as the flat bytes they are, and where the original reads past a table to some
+effect (CR-031, CR-045, CR-061) `u6_dos_byte` (rpport.c) gives the byte DOS has at that
+DGROUP offset (SRC/u6port.h). So a report there is always something new.

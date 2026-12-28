@@ -448,7 +448,21 @@ static /*C_27A1_0153*/IsOkToGet(int16 objNum) {
 /*C_27A1_0919*/FindNonIgnoredObjAt(int16 objNum) {
 	int16 other;
 
+#ifndef __TURBOC__
+	/*CR-036: nothing there (-1) is looked up too, at ObjPos[-1], the end of the far pointer
+	  BaseTile. Here that is a host pointer, whose bytes change from run to run: take its DOS form*/
+	int16 x, y;
+	if(objNum == -1) {
+		x = (u6_dos_byte(0x6825) | u6_dos_byte(0x6826) << 8) & 0x3ff;
+		y = ((u6_dos_byte(0x6826) | u6_dos_byte(0x6827) << 8) >> 2) & 0x3ff;
+	} else {
+		x = GetX(objNum);
+		y = GetY(objNum);
+	}
+	for(other = FindLoc(x, y, MapZ); other >= 0; other = NextLoc()) {
+#else
 	for(other = FindLoc(GetX(objNum), GetY(objNum), MapZ); other >= 0; other = NextLoc()) {
+#endif
 		if(other == objNum)
 			continue;
 		if(!IsTileIg(TILE_FRAME(other))) {
@@ -3269,7 +3283,11 @@ uint16 ShrineY[] = {0x108,0x170,0x394,0x02C,0x064,0x33C,0x000,0x360};
  (as with "wizard eye"); a failed intelligence check hurts*/
 /*C_27A1_5935*/UseCrystalBall() {
 	int16 lat, lon;
+#ifdef __TURBOC__
 	char buf[4];
+#else
+	char buf[5];/*CR-039: CON_gets stores 4 characters and the 0*/
+#endif
 	int16 eyeX, eyeY, cursorY, snd_flag, actor;
 
 	actor = GetPartyObjOrVehicle(Active);

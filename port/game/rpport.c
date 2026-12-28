@@ -443,6 +443,30 @@ const uint8_t *u6_rp_dgroup(void)
 	return dg_img;
 }
 
+/* the constant bytes at DS:01B2..02A9 that the image has not (near pointers to literals, and the
+ * literals): DirIncrX and DirIncrY run into them (npctrack.c's __DoOnPath reads up to 255 past
+ * their starts). As GAME.EXE has them */
+static const struct { uint16_t off, n; const char *b; } dg_const[] = {
+#define DG_CONST(off, s) {off, sizeof s - 1, s}
+	DG_CONST(0x01B2, "\x26\x02\x2C\x02\x36\x02\x3B\x02\x45\x02\x4B\x02\x55\x02\x5A\x02"),  /* DirNames */
+	DG_CONST(0x01E1, "\xB5\x02\xC0\x02\xCB\x02\xD6\x02\xD6\x02"),
+	DG_CONST(0x01EB, "\0paper.bmp\0newmagic.bmp\0u6face0.bmp\0stats.bmp\0worldmap.bmp\0"
+		"North\0Northeast\0East\0Southeast\0South\0Southwest\0West\0Northwest\0"
+		"DISK ERROR!!!! Function: %d, error: %d, file: \0\n\0animdata\0tileflag\0u6pal"),
+};
+
+/* the byte DOS has at DS:off now, for what the original reads past a table's end (SRC/u6port.h).
+ * 0 for the literals and pointers to them not listed above, and for the stack */
+int u6_dos_byte(unsigned off)
+{
+	unsigned i;
+	off &= 0xFFFF;
+	for (i = 0; i < sizeof dg_const / sizeof *dg_const; i++)
+		if (off >= dg_const[i].off && off < (unsigned)dg_const[i].off + dg_const[i].n)
+			return (unsigned char)dg_const[i].b[off - dg_const[i].off];
+	return off < DG_SIZE ? u6_rp_dgroup()[off] : 0;
+}
+
 /* ---- the graphics driver's state, and the drivers' entry numbers ---- */
 
 /* the entry number of the last call of each driver, which DOS keeps in GrDriver's and

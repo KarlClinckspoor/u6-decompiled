@@ -318,7 +318,7 @@ int16 ColorYellow = 14;/*yellow: unused*/
 		} else {
 			for(dst = 0; dst < num_dst; dst ++) {
 				spr_rot[dst] =
-					MissileAngles[pY_dst[dst] - tile_y[0] + 7][pX_dst[dst] - tile_x[0] + 7] - MissileTileAngle[misType];
+					MISSILE_ANGLE(pY_dst[dst] - tile_y[0] + 7, pX_dst[dst] - tile_x[0] + 7) - MissileTileAngle[misType];
 				if(attr & 2)
 					GR_DEFINE_SPRITE(dst, projTile, spr_rot[dst], MissilePivotX[misType], MissilePivotY[misType]);
 				else
@@ -589,17 +589,17 @@ int16 far /*C_2FC1_11EB*/*MagicWind(int16 objNum, int16 x, int16 y, int16 missil
 	int16 sideDirs;
 	int16 x_dst[5], y_dst[5];
 
-	sideDirs = SpreadDirTable[y - GetY(objNum) + 5][x - GetX(objNum) + 5];
+	sideDirs = SPREAD_DIRS(y - GetY(objNum) + 5, x - GetX(objNum) + 5);
 	x_dst[0] = x;
-	x_dst[1] = x + DirIncrX[sideDirs >> 4];
-	x_dst[2] = x + DirIncrX[sideDirs & 0xf];
-	x_dst[3] = x_dst[1] + DirIncrX[sideDirs >> 4];
-	x_dst[4] = x_dst[2] + DirIncrX[sideDirs & 0xf];
+	x_dst[1] = x + DIR_INCR_X(sideDirs >> 4);
+	x_dst[2] = x + DIR_INCR_X(sideDirs & 0xf);
+	x_dst[3] = x_dst[1] + DIR_INCR_X(sideDirs >> 4);
+	x_dst[4] = x_dst[2] + DIR_INCR_X(sideDirs & 0xf);
 	y_dst[0] = y;
-	y_dst[1] = y + DirIncrY[sideDirs >> 4];
-	y_dst[2] = y + DirIncrY[sideDirs & 0xf];
-	y_dst[3] = y_dst[1] + DirIncrY[sideDirs >> 4];
-	y_dst[4] = y_dst[2] + DirIncrY[sideDirs & 0xf];
+	y_dst[1] = y + DIR_INCR_Y(sideDirs >> 4);
+	y_dst[2] = y + DIR_INCR_Y(sideDirs & 0xf);
+	y_dst[3] = y_dst[1] + DIR_INCR_Y(sideDirs >> 4);
+	y_dst[4] = y_dst[2] + DIR_INCR_Y(sideDirs & 0xf);
 	Missiles(GetX(objNum), GetY(objNum), 5, x_dst, y_dst, 7, missileTile, 4|2);
 	return MissileHitList;
 }

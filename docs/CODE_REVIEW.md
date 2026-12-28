@@ -870,6 +870,11 @@ if(
   lying at that garbage position elsewhere on the map. On the host the pointer bytes differ.
 - **Confidence.** The out-of-bounds read is confirmed; the remote pickup is possible.
 - **Fix sketch.** Return early `if(Selection.obj < 0)`.
+- **Port (2026-12-28).** It now decodes the pointer's DOS form (`u6_dos_byte`), so a run does the
+  same thing every time. The square is still not DOS's: it is bits of the segment `BaseTile` was
+  loaded at, which depends on the machine's memory. A session that uses "nothing" on a dark or
+  hidden square therefore differs from DOS in `LocTarget` (DS:06F8, FindLoc's last square) until
+  the next FindLoc, and in nothing else. Session `bridge` found it with one key more than it has now.
 
 **CR-037 (A, new): Using a single torch in a bag "equips" it in the bag.** objcmd.c:1613-1620
 ```c
@@ -1547,6 +1552,18 @@ egg.c:87-88.
   nearer (session headless).
 - **Effect.** None: either test ends the loop at 4, and `pos >= 4` returns next. The read
   stays inside DGROUP in DOS and in the port. Harmless.
+
+**Reads past a table, in the port (2026-12-28).** DOS's behaviour is kept, but no longer by
+chance (SRC/u6port.h, `u6_dos_byte` in port/game/rpport.c). Under Turbo C the code is unchanged.
+- **CR-031, CR-045, CR-061:** past `DirIncrX/Y`, `SpreadDirTable` and `MissileAngles` the port
+  reads the bytes DOS has there. The same for `FurnitureTypes[Leader[npc]]` past its 4 entries
+  (npctrack.c, AI_SEEKOBJ), though no schedule in the game's data uses that mode.
+- **CR-051:** where no key is asked for, `key` is 27 (give up), so a file missing at startup
+  cannot be retried for ever. DOS uses what its stack held.
+- **CR-053:** a `$` variable never set prints nothing, as in DOS (DS:0 holds 0).
+- **No effect in DOS, no longer read:** `PathObject[8]`, the path search's neighbours off the
+  40x40 area (PTH_Visit refuses them whatever they hold), CR-147's `MUS_AmbientDist[4]`.
+- **CR-006, the tangle vine:** the same bytes as before, reached by a flat index.
 
 ## 6. Recommendations
 

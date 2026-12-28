@@ -215,6 +215,11 @@ int16 Unused01C4 = 0;/*unused*/
 	int16 key;
 	struct tClipInfo *savedClip;
 
+#ifndef __TURBOC__
+	/*CR-051: where no key is asked for, give up as <ESC> does (DOS: whatever its stack held;
+	  "retry" would open a missing file for ever before the console is ready)*/
+	key = 27;
+#endif
 	/*end of file reached: not an error*/
 	if(OSI_ErrorCode == -1 && OSI_ErrorFunc == 5/*OSI_read*/)
 		if(IgnoreShortRead)
