@@ -28,7 +28,9 @@ What the replay DOS build's runs read (docs/replay.md):
   2.9 GB, so check it alone.
 - The sessions from `[move]` on were drafted from docs/COVERAGE.md's "Never run" lists. With
   `--fixes all`, move-pack (CR-022), thief (CR-011), dig-deep (CR-047, eggs near that cave) and
-  cast-click (`explosion-area`) differ from DOS where that one fix acts; the others stay identical.
+  cast-click (`explosion-area`) differ from DOS where that one fix acts, and quest where three do
+  (`submission-amulet`, `egg-modes`, `cache-rebuild`; each other fix alone leaves it identical);
+  the others stay identical.
 - Videos: `python tools/rp.py port-check OUT --rec tests/replay/NAME.rec --session NAME --video
   build/videos` (or `rp.py port ... --video FILE`) writes the port's replay of a session as an
   .mp4. It is DOS's run, since the port's replay is identical to DOS's. The videos stay out of
@@ -95,7 +97,8 @@ without running DOS at all:
   - a checkpoint before the game's far blocks exist (no SEGS) takes the run's first SEGS, as
     replay.py's compare does.
   A change to the list means making every golden made with it again. So the words that the sessions
-  of 2026-12-28 added are in a second, longer list, `golden/segslots-2.json`: a golden names the
+  of 2026-12-28 added are in a second, longer list, `golden/segslots-2.json`, and the quest's in a
+  third, `golden/segslots-3.json`: a golden names the
   list it was made with and is compared with that one, and new goldens are made with the longer.
 
 ## The character: U.EXE, scripted

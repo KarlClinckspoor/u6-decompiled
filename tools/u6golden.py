@@ -55,7 +55,7 @@ def use_slots(digest):
     G.SEG_SLOTS = SLOT_LISTS[digest]
 
 
-for _name in ('segslots.json', 'segslots-2.json'):
+for _name in ('segslots.json', 'segslots-2.json', 'segslots-3.json'):
     _file = os.path.join(G.GOLDEN, _name)
     if os.path.exists(_file):
         _slots = json.load(open(_file))['slots']
