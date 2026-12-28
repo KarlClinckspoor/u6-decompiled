@@ -51,6 +51,16 @@
 	{6,6,6,7,7,8,8,9},
 	{7,7,7,8,8,9,9,10}
 };
+/*the peer's fill reads it with |dx| and |dy| far above 7 (CR-141): in the port the table's
+  64 bytes, then what DOS has after them*/
+#ifdef __TURBOC__
+#define DISTANCE(dx, dy) DistanceTable[dx][dy]
+#else
+static int dos_distance(int i) {
+	return i < 64 ? ((char *)DistanceTable)[i] : (signed char)u6_dos_byte(0x05EA + i);
+}
+#define DISTANCE(dx, dy) dos_distance((dx) * 8 + (dy))
+#endif
 
 /*flood fill queue (ring buffer of 256 in VisQueueX/VisQueueY)*/
 /*062A*/static unsigned char visited_w = 0;
@@ -163,7 +173,7 @@ static /*C_1100_00CF*/VIS_Enqueue(int16 x, int16 y) {
 		AreaOffset += AreaOffset << 2;
 		AreaOffset += curX;
 
-		light = 4 - DistanceTable[abs(curX - x)][abs(curY - y)] + lightBase;
+		light = 4 - DISTANCE(abs(curX - x), abs(curY - y)) + lightBase;
 		if(light < 0)
 			light = 0;
 		else if(light > 4)
@@ -187,7 +197,7 @@ static /*C_1100_00CF*/VIS_Enqueue(int16 x, int16 y) {
 					VIS_Enqueue(curX, curY);
 				} else if(mode == 2) {/*for peer*/
 					VIS_Enqueue(curX, curY);
-				} else if(DistanceTable[abs(curX - x)][abs(curY - y)] <= lightBase + 3) {
+				} else if(DISTANCE(abs(curX - x), abs(curY - y)) <= lightBase + 3) {
 					VIS_Enqueue(curX, curY);
 				}
 			}

@@ -453,8 +453,10 @@ static /*C_27A1_0153*/IsOkToGet(int16 objNum) {
 	  BaseTile. Here that is a host pointer, whose bytes change from run to run: take its DOS form*/
 	int16 x, y;
 	if(objNum == -1) {
-		x = (u6_dos_byte(0x6825) | u6_dos_byte(0x6826) << 8) & 0x3ff;
-		y = ((u6_dos_byte(0x6826) | u6_dos_byte(0x6827) << 8) >> 2) & 0x3ff;
+		unsigned char raw[3];
+		u6_dos_basetile(raw);
+		x = (raw[0] | raw[1] << 8) & 0x3ff;
+		y = ((raw[1] | raw[2] << 8) >> 2) & 0x3ff;
 	} else {
 		x = GetX(objNum);
 		y = GetY(objNum);

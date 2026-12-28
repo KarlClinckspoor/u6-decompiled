@@ -409,8 +409,9 @@ DOS, every checkpoint and the saves (the long run: all 2,079).
     odd address (rpport.c, main.c's memory pointer, map.c, object.c, gfx.c, visible.c,
     talkdr.c). x86 and ARM64 allow them; C calls them undefined;
   - **a 2-D array indexed as a flat one (7):** visible.c's `AreaTiles[0][AreaOffset]` and
-    the like, AreaOffset up to 40x40. The memory is contiguous, so it works with every
-    compiler, but ISO C allows a compiler to assume an index under 40. In the long run only,
+    the like, AreaOffset up to 40x40. The memory is contiguous, but ISO C allows a compiler to
+    assume an index under 40, and gcc -O3 did in Martian Dreams' port, dropping squares; so
+    `AREA_SQ` indexes each table as the bytes it is. In the long run only,
     combat.c's tangle vine reads `VineFrames[8][2]` as a 4x4 table (`[dir][0..3]`, dir even),
     within its 16 bytes;
   - **out of bounds (3):** `Tile_11x11[y][11]` and `Obj_11x11[0][-1]` (object.c), CR-006's
@@ -421,5 +422,5 @@ DOS, every checkpoint and the saves (the long run: all 2,079).
 
 **Since 2026-12-28** none of the out-of-bounds sites is left in `linux-ubsan`: the port indexes
 the 2-D tables as the flat bytes they are, and where the original reads past a table to some
-effect (CR-031, CR-045, CR-061) `u6_dos_byte` (rpport.c) gives the byte DOS has at that
+effect (CR-031, CR-036, CR-045, CR-061, CR-141) `u6_dos_byte` (rpport.c) gives the byte DOS has at that
 DGROUP offset (SRC/u6port.h). So a report there is always something new.

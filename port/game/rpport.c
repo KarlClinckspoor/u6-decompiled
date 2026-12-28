@@ -467,6 +467,21 @@ int u6_dos_byte(unsigned off)
 	return off < DG_SIZE ? u6_rp_dgroup()[off] : 0;
 }
 
+/* the three bytes before ObjPos, the end of the far pointer BaseTile, as DOS has them: what the
+ * original decodes as object -1's square (docs/CODE_REVIEW.md, CR-036). The segment depends on
+ * where DOS loaded the program: this is the replay build's under DOSBox-X, whose every segment is
+ * the port's plus 3443h */
+#define DOS_LOAD_SHIFT 0x3443
+void u6_dos_basetile(unsigned char *raw)
+{
+	unsigned seg = u6_dos_byte(0x6826) | u6_dos_byte(0x6827) << 8;
+	if (seg)
+		seg += DOS_LOAD_SHIFT;
+	raw[0] = (unsigned char)u6_dos_byte(0x6825);
+	raw[1] = (unsigned char)seg;
+	raw[2] = (unsigned char)(seg >> 8);
+}
+
 /* ---- the graphics driver's state, and the drivers' entry numbers ---- */
 
 /* the entry number of the last call of each driver, which DOS keeps in GrDriver's and

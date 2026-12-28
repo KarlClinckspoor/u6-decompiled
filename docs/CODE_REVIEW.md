@@ -870,11 +870,11 @@ if(
   lying at that garbage position elsewhere on the map. On the host the pointer bytes differ.
 - **Confidence.** The out-of-bounds read is confirmed; the remote pickup is possible.
 - **Fix sketch.** Return early `if(Selection.obj < 0)`.
-- **Port (2026-12-28).** It now decodes the pointer's DOS form (`u6_dos_byte`), so a run does the
-  same thing every time. The square is still not DOS's: it is bits of the segment `BaseTile` was
-  loaded at, which depends on the machine's memory. A session that uses "nothing" on a dark or
-  hidden square therefore differs from DOS in `LocTarget` (DS:06F8, FindLoc's last square) until
-  the next FindLoc, and in nothing else. Session `bridge` found it with one key more than it has now.
+- **Port (2026-12-28).** It now decodes the pointer as DOS has it (`u6_dos_basetile`, rpport.c), so
+  the square is DOS's. That square is bits of the segment `BaseTile` was loaded at, which depends
+  on the machine's memory; the port takes the replay build's under DOSBox-X, every segment of which
+  is the port's own plus 3443h. Sessions `bridge`, `cow` and `horse-refuse` use "nothing" on a
+  hidden square; before this `LocTarget` (DS:06F8, FindLoc's last square) differed from DOS there.
 
 **CR-037 (A, new): Using a single torch in a bag "equips" it in the bag.** objcmd.c:1613-1620
 ```c
@@ -1525,6 +1525,8 @@ egg.c:87-88.
 - **Defect.** Peer mode reads `DistanceTable[8][8]` up to [23][23]. On the host that table is a
   separate static, so peer-map light values can differ from DOS.
 - **Port fix.** Lay out `DistanceTable` and its DOS neighbours as in DOS.
+- **Port (2026-12-28).** Done with `u6_dos_byte`: past the table's 64 bytes the port reads what DOS
+  has there. Session `gem-deep` (a gem in a dungeon) found the difference: 13 squares of `AreaLight`.
 
 **CR-142 (A, source and FINDINGS).** visible.c:280.
 - **Code.** `(*(pFlags + AREA_W) & 0x80) && (*(pFlags + AREA_W) & 0x80)`. The intended second

@@ -115,6 +115,7 @@ void u6_writable(char *buf, const char *init, unsigned n);
 #define FURNITURE_TYPE(i) FurnitureTypes[i]
 #else
 int u6_dos_byte(unsigned off);
+void u6_dos_basetile(unsigned char *raw);/*objcmd.c, CR-036*/
 #define DIR_INCR_X(i) ((unsigned)(i) < 8 ? DirIncrX[i] : (signed char)u6_dos_byte(0x01A2 + (i)))
 #define DIR_INCR_Y(i) ((unsigned)(i) < 8 ? DirIncrY[i] : (signed char)u6_dos_byte(0x01AA + (i)))
 #define SPREAD_DIRS(row, col) \
