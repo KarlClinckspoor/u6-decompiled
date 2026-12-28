@@ -1046,6 +1046,24 @@ enhance = "get-to-bag"
 setup = ["party 1", "teleport 304 380 0", "give avatar 0xBC", "put 0x26", "place 0x73 305 380 0", "place 0x58 303 380 0 9", "place 0x62 304 381 0 0 0 1", "place 0x58 304 379 0 5"]
 keys = "b space f1 tab right right enter tab g right g left g up g down f1 space"
 
+# Filled containers deleted, then saves (Savage Empire's SE-012 and Martian Dreams' MD-003, where the
+# contents stay linked to the freed slot and DOS hangs in the save): Vanish on a bag that holds a bag,
+# then the debug "go to" takes the party 63 squares east, so OBJ_PurgeFarLocals deletes a local bag and
+# a local body, each with a filled bag inside; a save there, back, two of the spilled things looked at, a
+# save, far away (the area unloaded) and back, a save each time. Not a fault here: DeleteObj asks
+# FindInv for the first content again after each one, so all of it is spilled onto the map.
+# What does hang DOS, in DeleteObj itself (CR-148): the Amulet of Submission in such a bag (place 0xBC 305 380 0
+# local; put 0x4C), which MoveObj refuses. No way to put it there was found in the game; the port spills it
+[spill]
+feed = 40
+setup = ["party 1", "teleport 304 380 0", "npc avatar level 8", "npc avatar magic 255", "give avatar 0x39 0 0 0 equip", "put 0x3A 0 0x19",
+         "give avatar 0x41 9", "give avatar 0x42 9", "give avatar 0x43 9", "give avatar 0x44 9",
+         "give avatar 0x45 9", "give avatar 0x46 9", "give avatar 0x47 9", "give avatar 0x48 9",
+         "place 0xBC 305 380 0 local", "put 0xBC open", "put 0x26", "put 0x58 7", "close", "put 0x73", "put 0x59 3",
+         "place 0x153 303 380 0 0 0 0 local", "put 0xBC open", "put 0x26", "close", "put 0x73", "put 0x59 3",
+         "place 0xBC 304 381 0", "put 0xBC open", "put 0x26", "put 0xBC open", "put 0x58 5", "close", "close", "put 0x73", "put 0x59 3"]
+keys = "b space c a y enter down enter space l down enter space altnum+214 t:16f enter t:17c enter t:0 enter space space ctrl+s Y space altnum+214 t:130 enter t:17c enter t:0 enter space l right enter space l left enter space ctrl+s Y space altnum+214 t:2d0 enter t:100 enter t:0 enter space space ctrl+s Y space altnum+214 t:130 enter t:17c enter t:0 enter space space ctrl+s Y space space"
+
 # The whole quest, from the throne room to the ending: 5344 keys, 1486 turns, played in the port by
 # way of the eight shrines, the gargoyles' land, the balloon and the Codex. The notes in quest.keys
 # say what is done; the only cheat is GAME's own debug teleport (Alt+214), used 62 times.

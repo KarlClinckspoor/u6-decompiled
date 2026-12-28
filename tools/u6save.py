@@ -24,17 +24,20 @@ one argument (quote it):
                                 a new item (object type TYPE, 0..3FFh) in WHO's inventory;
                                 equip readies it (a spellbook must be, to cast)
     unequip WHO TYPE            WHO's readied item of TYPE back to the inventory
-    place TYPE X Y Z [QUANTITY [QUALITY [FRAME]]]
+    place TYPE X Y Z [QUANTITY [QUALITY [FRAME]]] [behind] [local]
                                 a new object on the map (a cannon: 0DDh, frame its
-                                direction, 0 north, 1 east, 2 south, 3 west)
+                                direction, 0 north, 1 east, 2 south, 3 west); local: one the
+                                game deletes when the party goes away
     fill TYPE X0 Y0 X1 Y1 Z [QUANTITY [QUALITY [FRAME]]]
                                 place on every tile of a rectangle (a crowded area)
     map X Y Z [R]               the terrain around a place (. passable, ~ water, # not)
     count X Y Z                 the number of objects in the area file of a place
-    put TYPE [QUANTITY [QUALITY [FRAME]]]
+    put TYPE [QUANTITY [QUALITY [FRAME]]] [open]
                                 a new item inside the item the last give or place made: a spell
                                 (3Ah, quality its number) in a spellbook (39h), a moonstone
-                                (49h, frame its phase) in the vortex cube (3Eh)
+                                (49h, frame its phase) in the vortex cube (3Eh); open: the next
+                                puts go into this one (a bag in a bag), until
+    close
 
 WHO is an NPC number (1 is the Avatar), `avatar`, or a party member's name. Numbers may be
 hex (0x...).
@@ -69,6 +72,7 @@ OBJ_STATUS, OBJ_POS, OBJ_SHAPE, OBJ_AMOUNT = 0, 0x100, 0x400, 0x600
 NAMES, PARTY, PARTY_SIZE = 0xF00, 0xFE0, 0xFF0
 
 LOCXYZ, CONTAINED, INVEN, EQUIP = 0, 8, 0x10, 0x18
+LOCAL = 0x20
 
 
 def num(s):
@@ -446,8 +450,13 @@ class Save:
         cannon, 0DDh, frame its direction: 0 north, 1 east, 2 south, 3 west), in the area file of
         that place, in front of the objects already on that tile as the game's AddMapObj puts
         one (the first FindLoc finds: a drop onto the tile takes it as the container); behind:
-        after them instead (as u6save did before, which [drake]'s recording was made with)"""
+        after them instead (as u6save did before, which [drake]'s recording was made with);
+        local: marked as made by the game while playing, so OBJ_PurgeFarLocals deletes it once the
+        party is 20 tiles away"""
         rest = list(rest)
+        local = bool(rest) and rest[-1] == 'local'
+        if local:
+            rest.pop()
         behind = bool(rest) and rest[-1] == 'behind'
         if behind:
             rest.pop()
@@ -455,7 +464,7 @@ class Save:
         x, y, z = num(x), num(y), num(z)
         name = area_file(x, y, z)
         a = self.area(name)
-        o = self.item(LOCXYZ, typ, quantity, quality, frame, raw_coord(x, y, z))
+        o = self.item(LOCXYZ | (LOCAL if local else 0), typ, quantity, quality, frame, raw_coord(x, y, z))
         self.insert(a, [[o]], in_front=not behind)
         self.last = (name, o)
         self.changed.add(name)
@@ -476,10 +485,23 @@ class Save:
         name = area_file(num(x), num(y), num(z))
         print('%s: %d objects' % (name, len(self.area(name).objs)))
 
-    def cmd_put(self, typ, quantity='1', quality='0', frame='0'):
-        """put TYPE [QUANTITY [QUALITY [FRAME]]]: a new item inside the item the last give made
+    def cmd_close(self):
+        """close: the next put goes beside the item the last `put ... open` opened"""
+        name, box = self.last
+        if not box.parent:
+            sys.exit('u6save: close: nothing is open')
+        self.last = (name, box.parent)
+
+    def cmd_put(self, typ, *rest):
+        """put TYPE [QUANTITY [QUALITY [FRAME]]] [open]: a new item inside the item the last give made
         (a spell in a spellbook: type 3Ah, quality the spell's number; a moonstone in the vortex
-        cube: type 49h, frame its phase), after what that item already holds"""
+        cube: type 49h, frame its phase), after what that item already holds. open: the next puts
+        go into this one, until `close`"""
+        rest = list(rest)
+        opened = bool(rest) and rest[-1] == 'open'
+        if opened:
+            rest.pop()
+        quantity, quality, frame = (rest + ['1', '0', '0'][len(rest):])[:3]
         if not getattr(self, 'last', None):
             sys.exit('u6save: put: no give before it to put into')
         name, box = self.last
@@ -491,6 +513,8 @@ class Save:
             i += 1
         a.objs[i:i] = [o]
         self.changed.add(name)
+        if opened:
+            self.last = (name, o)
 
     @staticmethod
     def _inside(o, box):

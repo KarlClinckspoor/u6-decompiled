@@ -1555,6 +1555,19 @@ egg.c:87-88.
 - **Effect.** None: either test ends the loop at 4, and `pos >= 4` returns next. The read
   stays inside DGROUP in DOS and in the port. Harmless.
 
+**CR-148 (A and B, found 2026-12-28).** object.c, DeleteObj.
+- **Code.** `while((content = FindInv(objNum)) >= 0)` moves each content out of the container, but
+  MoveObj always refuses the Amulet of Submission, and InsertObj does unless `AllowSubmissionMove`
+  is set. The amulet stays the first content and the loop never ends.
+- **Effect.** The game hangs. Seen in DOS and in the port with an edited save: the amulet in a local
+  bag, deleted when the party went far away. No way to put it in such a container was found in the
+  game (by reading): only the Avatar is given it, and only the Avatar's own dead body receives it,
+  which is not local and cannot be broken.
+- **In the port.** The amulet is spilled like anything else, whatever the fix settings.
+- **Not a fault here:** the other two games' lost contents (Savage Empire's SE-012, Martian Dreams'
+  MD-003), after which DOS hangs in the save. This loop asks for the first content again each time
+  (session spill).
+
 **Reads past a table, in the port (2026-12-28).** DOS's behaviour is kept, but no longer by
 chance (SRC/u6port.h, `u6_dos_byte` in port/game/rpport.c). Under Turbo C the code is unchanged.
 - **CR-031, CR-045, CR-061:** past `DirIncrX/Y`, `SpreadDirTable` and `MissileAngles` the port

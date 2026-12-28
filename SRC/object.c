@@ -906,6 +906,21 @@
 	/*spill the contents*/
 	while((content = FindInv(objNum)) >= 0) {
 		LastSpilledObj = content;
+#ifndef __TURBOC__
+		/*port, fix or no fix (CR-148): MoveObj and InsertObj refuse the Amulet of Submission, so it stayed
+		  the first content and DOS never leaves this loop. It is spilled as another type*/
+		if(GetType(content) == OBJ_AMULET_OF_SUBMISSION) {
+			int16 shapeType = ObjShapeType[content];
+
+			ObjShapeType[content] = TypeFrame(OBJ_GOLD, 0);
+			if(GetCoordUse(objNum) == LOCXYZ)
+				MoveObj(content, GetX(objNum), GetY(objNum), GetZ(objNum));
+			else
+				InsertObj(content, GetAssoc(objNum), GetCoordUse(objNum));
+			ObjShapeType[content] = shapeType;
+			continue;
+		}
+#endif
 		if(GetCoordUse(objNum) == LOCXYZ)
 			MoveObj(content, GetX(objNum), GetY(objNum), GetZ(objNum));
 		else

@@ -79,7 +79,7 @@ tick count reaches no decision of the game.
 
 ### 2.5 Sessions
 
-120 sessions (`tests/replay/sessions.toml`), each a key script recorded in DOS or replayed there:
+126 sessions (`tests/replay/sessions.toml`), each a key script recorded in DOS or replayed there:
 walking, combat, conversation, spells, shops, ships, the balloon, the dungeon, dusk and dawn,
 camping, saving and reloading, the endgame, one for each fault the code review found, and, since
 2026-12-28, the everyday commands: moving, dropping, wearing, doors and keys, levers, horses, food,
