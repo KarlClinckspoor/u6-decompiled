@@ -393,6 +393,13 @@ on Linux). The reports are in the run's `port.log`. The wrapper turns off addres
 randomisation: clang 14's ASan crashes at random at start-up on WSL's kernel (6.6), before it
 can report anything.
 
+On Linux, two builds of rp.py's own are quicker and need no wrapper (docs/replay.md):
+
+    python tools/rp.py verify all --variant linux-ubsan     # null pointers and array bounds
+    python tools/rp.py verify all --variant linux-msan      # reads of memory never set
+
+`linux-msan` is the only one that finds an uninitialised local. A session with a report fails.
+
 **The run of 2026-11-28 (50 sessions and the long run).** Every session was still identical to
 DOS, every checkpoint and the saves (the long run: all 2,079).
 - **ASan:** nothing.

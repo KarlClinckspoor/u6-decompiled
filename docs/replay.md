@@ -153,6 +153,12 @@ The port's builds (`--variant`, or `--all` for the four):
 | `linux-clang` | clang | WSL `~/u6port-replay-clang`, else `build/port-linux-clang` |
 | `win-gcc` | MSYS2 MINGW64's gcc and SDL2 | `build/port-win-gcc` |
 | `win-clang` | MSYS2 CLANG64's clang, MINGW64's SDL2 | `build/port-win-clang` |
+| `linux-ubsan` (Linux only, not in `--all`) | gcc, `-fsanitize=null,bounds` | `build/port-linux-ubsan` |
+| `linux-msan` (Linux only, not in `--all`) | clang, `-fsanitize=memory` | `build/port-linux-msan` |
+
+The last two find what a comparison cannot: a read past a table, or of a variable never set,
+that happens to give DOS's value. `verify` fails a session whose run has such a report from the
+game's or the port's own code (libraries' reports are ignored; docs/port/PORT.md, "Sanitizers").
 
 `U6_MSYS2` names MSYS2's folder (default `C:\msys64`). A Windows build runs with MINGW64's `bin`
 on PATH, for SDL2.dll. `U6_PORT` still names an executable that is used as it is.

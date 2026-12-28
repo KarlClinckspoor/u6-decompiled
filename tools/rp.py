@@ -448,7 +448,41 @@ def replay(rec, out, stage=None):
 #                           MINGW64's gcc and SDL2, or CLANG64's clang with MINGW64's SDL2
 #                           (build/port-win-CC). They run with MINGW64's bin on PATH, for SDL2.dll.
 # U6_PORT, if set, names an executable that is used as it is, run natively.
+# Two more are for Linux only, and not part of --all (INSTRUMENTED: the compiler's flags, the
+# linker's, Release's). `verify` fails a session whose port.log holds one of their reports:
+#   linux-ubsan             gcc with UBSan's null pointer and table bounds checks: the first fault
+#                           ends the run (UBSAN_OPTIONS=halt_on_error=0: all are reported)
+#   linux-msan              clang with MemorySanitizer: variables read before they are set; all
+#                           are reported, the run goes on
 PORT_VARIANTS = ('linux-gcc', 'linux-clang', 'win-gcc', 'win-clang')
+INSTRUMENTED = {
+    'linux-ubsan': ('gcc', '-fsanitize=null,bounds -fno-omit-frame-pointer -g', '-fsanitize=null,bounds', '-O1'),
+    'linux-msan': ('clang', '-fsanitize=memory -fsanitize-recover=memory -fno-sanitize-memory-param-retval '
+                   '-fno-omit-frame-pointer -g', '-fsanitize=memory', '-O0'),
+}
+
+
+def sanitizer_reports(log):
+    """the sanitizers' reports in a run's port.log that are the port's own: {place: count}. MSan
+    also reports in the system's libraries (SDL's D-Bus), which are not built with it: a report
+    counts when its innermost frame, or the one that called a libc function MSan stands in for,
+    is in this repository's C"""
+    found, frames = {}, None
+    ours = re.compile(re.escape(ROOT) + r'/(?:port/\.\./)?((?:SRC|port|runtime|exhume)\w*/\S+?\.[chCH]:\d+)')
+    for l in open(log, errors='replace'):
+        if 'runtime error:' in l:
+            m = ours.search(l)
+            k = (m.group(1) if m else l.split(' runtime error:')[0]) + l.split('runtime error:')[1].rstrip()
+            found[k] = found.get(k, 0) + 1
+        elif ': MemorySanitizer:' in l and '==' in l:
+            frames = 2                       # how many frames may still be looked at
+        elif frames and re.match(r'\s+#[01] ', l):
+            m = ours.search(l)
+            if m:
+                k = m.group(1) + ' read before it is set'
+                found[k] = found.get(k, 0) + 1
+            frames = frames - 1 if not m and '/build/port-' in l else 0
+    return found
 PORT_WSL_BUILD = {'linux-gcc': '~/u6port-replay', 'linux-clang': '~/u6port-replay-clang'}
 
 
@@ -474,6 +508,10 @@ def port_env(variant):
     if variant.startswith('win'):
         dirs = [msys2('mingw64', 'bin')] + ([msys2('clang64', 'bin')] if variant == 'win-clang' else [])
         e['PATH'] = os.pathsep.join(dirs + [e.get('PATH', '')])
+    if variant == 'linux-ubsan':
+        e.setdefault('UBSAN_OPTIONS', 'print_stacktrace=1:halt_on_error=1')
+    if variant == 'linux-msan':
+        e.setdefault('MSAN_OPTIONS', 'halt_on_error=0:exit_code=0')
     return e
 
 
@@ -485,11 +523,13 @@ def port_build(variant='linux-gcc'):
         return os.environ['U6_PORT']
     if os.environ.get('U6_PORT_WSL') and on_wsl_side(variant):
         return os.environ['U6_PORT_WSL']
-    if variant not in PORT_VARIANTS:
-        sys.exit('rp: no port variant %s (there are: %s)' % (variant, ' '.join(PORT_VARIANTS)))
-    cc = variant.split('-')[1]
+    if variant not in PORT_VARIANTS and variant not in INSTRUMENTED:
+        sys.exit('rp: no port variant %s (there are: %s)' % (variant, ' '.join((*PORT_VARIANTS, *INSTRUMENTED))))
+    cc = INSTRUMENTED[variant][0] if variant in INSTRUMENTED else variant.split('-')[1]
     src = os.path.join(ROOT, 'port')
     if on_wsl_side(variant):
+        if variant in INSTRUMENTED:
+            sys.exit('rp: %s is built on Linux only' % variant)
         b = PORT_WSL_BUILD[variant]
         # a failed build stops here (an old u6 left in the build folder is not run)
         cmd = ('cmake -S %s -B %s -DCMAKE_C_COMPILER=%s -DCMAKE_BUILD_TYPE=Release >/dev/null && '
@@ -503,6 +543,9 @@ def port_build(variant='linux-gcc'):
         if os.name == 'nt':
             sys.exit('rp: %s is built in WSL (unset U6_PORT)' % variant)
         cfg = ['cmake', '-S', src, '-B', b, '-DCMAKE_C_COMPILER=' + cc, '-DCMAKE_BUILD_TYPE=Release']
+        if variant in INSTRUMENTED:
+            _, cflags, ldflags, release = INSTRUMENTED[variant]
+            cfg += ['-DCMAKE_C_FLAGS=' + cflags, '-DCMAKE_EXE_LINKER_FLAGS=' + ldflags, '-DCMAKE_C_FLAGS_RELEASE=' + release]
         bld, e = ['cmake', '--build', b, '-j8'], None
     else:
         if os.name != 'nt':
@@ -887,12 +930,12 @@ def golden(names, check=False, redigest=False):
     its recording replayed in DOS twice from its stage, the two runs required identical (dumps and
     saves), then the digests written. CHECK writes nothing: the new DOS runs are compared with the
     committed golden instead. The long run takes about 30 minutes a run.
-    The first run is kept (build/dos/replay/golden-work/NAME/dos1, with its recording's sha1), so
+    The first run is kept (build/golden-work/NAME/dos1, with its recording's sha1), so
     REDIGEST writes the goldens again from it without DOS, after a change to what the digests
     see (golden/segslots.json); a session with no kept run, or whose recording has changed since,
     is replayed as usual."""
     os.environ.setdefault('EXHUME_DOS_TIMEOUT', '3600')     # the long run's DOS runs
-    work = os.path.join(rc().work, 'golden-work')
+    work = os.path.join(ROOT, 'build', 'golden-work')    # not where a rebuild of the replay EXE empties it
     res = {}
     for name in golden_sessions(names):
         rec = os.path.join(ROOT, 'tests', 'replay', name + '.rec')
@@ -924,7 +967,7 @@ def golden(names, check=False, redigest=False):
 def verify(names, variants, timeout=3600):
     """Each session replayed in the port's builds VARIANTS and compared with its golden (tools/
     u6golden.py verify): every checkpoint's digests and the saved games. No DOS needed."""
-    work = os.path.join(rc().work, 'verify')
+    work = os.path.join(ROOT, 'build', 'verify')     # not in the replay build's folder, which a rebuild empties
     res = {}
     for v in variants:
         exe = port_build(v)
@@ -937,6 +980,12 @@ def verify(names, variants, timeout=3600):
                 continue
             r = u6golden('verify', name, out, stage)
             res[(v, name)] = {0: 'ok', 1: 'DIFFERS', 2: 'no golden, or stale'}.get(r, 'error')
+            if v in INSTRUMENTED:
+                log = os.path.join(out, 'port.log')
+                found = sanitizer_reports(log)
+                if found:
+                    res[(v, name)] += ', but the sanitizer reports (%s)%s' % (log, ''.join(
+                        '\n%28s%s (%d)' % ('', k, n) for k, n in sorted(found.items())))
             # the dumps are large (the long run's 1.1 GB): the port's own in its home always goes,
             # the copy in OUT unless the run differs
             for f in [os.path.join(out, 'home', 'STATE.OUT')] + ([os.path.join(out, 'STATE.OUT')] if r == 0 else []):
@@ -979,7 +1028,7 @@ def main():
                        '(tests/replay/sessions.toml, tools/u6save.py)')
     setup_arg(p)
     def variant_args(p, many):
-        p.add_argument('--variant', action='append' if many else 'store', choices=PORT_VARIANTS,
+        p.add_argument('--variant', action='append' if many else 'store', choices=(*PORT_VARIANTS, *INSTRUMENTED),
                        help='the port build (default linux-gcc)' + ('; repeatable' if many else ''))
         if many:
             p.add_argument('--all', action='store_true', help='every variant: %s' % ', '.join(PORT_VARIANTS))

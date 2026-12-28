@@ -72,7 +72,7 @@ without running DOS at all:
   - its stage (the setup, the character, u6save.py);
   - `golden/segslots.json`.
 - **Kept DOS runs:** `rp.py golden` keeps each session's first DOS run
-  (build/dos/replay/golden-work/NAME/dos1, about 4 GB in all with the long run's 1.1 GB).
+  (build/golden-work/NAME/dos1, about 4 GB in all with the long run's 1.1 GB).
   `rp.py golden --redigest` writes the goldens again from those runs without DOS, for example
   after segslots.json changes. A session with no kept run, or whose recording has changed, is
   replayed as usual.
