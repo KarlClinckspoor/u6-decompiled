@@ -668,6 +668,71 @@ feed = 10
 setup = ["party 1", "teleport 304 380 0", "give avatar 0xBC", "give avatar 0x58 50", "give avatar 0x73", "give avatar 0x26", "place 0xBC 304 382 0"]
 keys = "b space f1 d right right right enter 5 enter down down enter d down left left left enter right enter d right enter right right right right enter d enter up up enter d left left left left enter right enter d up right right right right enter 9 9 enter d enter enter down right enter space space"
 
+# Doors and keys: a door opened, closed, locked with its key, tried, unlocked; the wrong key; a door
+# locked without a key's quality; a key on an open door; a secret door opened and closed; a key on
+# a pool (no effect), on nothing (esc)
+[doors]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "give avatar 0x40 1 5", "give avatar 0x40 1 6", "place 0x129 305 380 0 0 5 5", "place 0x12A 303 380 0 0 0 9", "place 0x14E 303 379 0 0 0 2"]
+keys = "b space f1 u right u right u tab right right enter right enter u right u tab enter right enter u tab right enter right enter u tab left enter left enter u left u right u tab enter right enter u home u home u tab enter up enter u tab enter esc u tab enter right right enter space space"
+
+# Lockpicks that never break (dexterity 50): a door and two chests locked and unlocked, a door with
+# a key's lock (no effect), an open chest (no effect)
+[lockpick]
+feed = 10
+setup = ["party 1", "npc avatar dex 50", "teleport 304 380 0", "give avatar 0x3F 4", "place 0x129 305 380 0 0 0 5", "place 0x129 303 380 0 0 5 9", "place 0x62 304 381 0 0 0 1", "put 0x58 7", "place 0x62 304 379 0 0 0 0"]
+keys = "b space f1 u tab right right enter right enter u right u tab enter right enter u right u tab enter left enter u tab enter down enter u down u tab enter down enter u down u tab enter up enter u up u tab enter up enter u up space space"
+
+# Both lockpicks break (dexterity 5): one off the stack, then the last
+[lockpick-break]
+feed = 10
+setup = ["party 1", "npc avatar dex 5", "teleport 304 380 0", "give avatar 0x3F 2", "place 0x129 305 380 0 0 0 9", "place 0x62 304 381 0 0 0 2"]
+keys = "b space f1 u tab right right enter right enter u tab enter down enter u right u down space space"
+
+# Six trapped doors and chests, the whole party near: acid, bomb and gas
+[traps]
+feed = 10
+setup = ["npc avatar hp 200", "teleport 304 380 0", "place 0x129 305 380 0 0 0 5", "put 0x151 0 0x16", "place 0x129 303 380 0 0 0 5", "put 0x151 0 0x16", "place 0x62 304 381 0 0 0 1", "put 0x151 0 0x16", "put 0x58 9", "place 0x62 304 379 0 0 0 1", "put 0x151 0 0x16", "place 0x62 305 381 0 0 0 1", "put 0x151 0 0x16", "place 0x62 303 381 0 0 0 1", "put 0x151 0 0x16"]
+keys = "b space / u right u left u down u up f1 space u pagedown space space u end u right u right / space space"
+
+# The castle's drawbridge lowered, raised and lowered with its crank, the portcullis with its lever,
+# and a crank with no drawbridge
+[bridge]
+feed = 10
+setup = ["party 1", "teleport 304 384 0", "place 0x120 304 383 0 0 77 0"]
+keys = "b space u left u home u left u left u home u up space space"
+
+# Coins under the raised bridge: it can't be lowered
+[bridge-block]
+feed = 10
+setup = ["party 1", "teleport 304 384 0", "place 0x58 306 387 0 5"]
+keys = "b space u left space u left space space"
+
+# Coins on the landing: the bridge comes down under them, then can't be raised
+[bridge-stuck]
+feed = 10
+setup = ["party 1", "teleport 304 384 0", "place 0x58 306 390 0 5"]
+keys = "b space u left space u left space space"
+
+# Levers and switches: portcullises of both directions and electric fields put up and taken away, a
+# lever and a switch that do nothing
+[levers]
+feed = 10
+setup = ["party 1 2 3", "teleport 304 380 0", "place 0x10C 305 380 0 0 201 0", "place 0x12D 306 379 0 0 201 1", "place 0x12D 306 381 0 0 201 3", "place 0x10C 304 381 0 0 0 0", "place 0xAE 304 379 0 0 202 0", "place 0x12D 307 379 0 0 202 1", "place 0x12D 307 381 0 0 202 3", "place 0xAE 305 381 0 0 0 0"]
+keys = "b space u right u right u down u up u up u pagedown right right space space"
+
+# A lever whose doorway the Avatar stands in: can't close the portcullis
+[lever-block]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "place 0x10C 305 380 0 0 201 0", "place 0x12D 304 380 0 0 201 1", "place 0x12D 307 382 0 0 201 3"]
+keys = "b space u right u right space space"
+
+# Passthroughs of both kinds opened and closed, and one that would close on the Avatar (Not now!)
+[passthrough]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "place 0x118 304 379 0 0 0 0", "place 0x118 303 380 0 0 0 2", "place 0x116 305 379 0 0 0 0", "place 0x116 303 379 0 0 0 2", "place 0x116 305 380 0 0 0 0"]
+keys = "b space u up u home u left u pageup u right u pageup space space"
+
 # Character creation, before every session: U.EXE (the real one, from the game directory) run in
 # DOSBox-X from a fresh copy of the game, typed by tools/keyfeed.py's KEYFEED.COM. It counts in
 # U.EXE's own keyboard polls, not in time: KEY/N is offered after N calls of kbhit that said "no
