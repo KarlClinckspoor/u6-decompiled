@@ -594,6 +594,80 @@ feed = 40
 setup = ["teleport 307 349 0", "npc 5 talkflags 0x80"]
 keys = "t up enter t:name enter t:job enter t:health enter t:gargoyles enter t:quest enter t:shrines enter t:codex enter t:moonstones enter t:orb enter t:avatar enter t:britannia enter t:pirates enter t:bye enter space space"
 
+# ---- What docs/COVERAGE.md showed no session reached (tasks/record-everyday-sessions.md) ----
+# Drafted with tasks/rehearse.py. Keys 10 polls apart, not 40: a key waits until the game takes it, so
+# none is lost, and a recording takes a quarter of the time. Most have the Avatar alone (`party 1`)
+# in the castle's courtyard at (304, 380), so that nobody walks into the way.
+
+# Move, on the map: a chair pushed; a cannon turned towards the push, then pushed; a dagger pushed
+# into a bag; the bag against the wall (Blocked); nothing there; a pool, which cannot be moved
+[move]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "place 0xFC 305 380 0", "place 0xDD 303 380 0 0 0 0", "place 0xBC 304 382 0", "place 0x26 304 381 0", "place 0xFC 305 381 0", "place 0xE9 303 381 0"]
+keys = "b space m right right space m left left m left left space m down down m left esc m left down m right up m down down space m up up m up left space space"
+
+# Move, people: Iolo resists (SPELL_ResistStrVsStr), Dupre is pushed, then "To nowhere"; a cannon
+# and a dagger blocked by the others
+[move-people]
+feed = 10
+setup = ["teleport 304 380 0", "place 0xFC 305 380 0", "place 0xDD 304 379 0 0 0 0", "place 0xBC 303 381 0", "place 0x26 303 380 0"]
+keys = "b space m right right space m right right m up right space m left down space m down right space m right esc m left up space"
+
+# Move, in the pack: 20 gold into the bag; the bag into itself; to oneself; 5 gold to Dupre; more than
+# there is; all of it; a dagger readied; Dupre alone (Solo mode) moving his own things
+[move-pack]
+feed = 10
+setup = ["party 1 2", "teleport 304 380 0", "give avatar 0xBC", "give avatar 0x58 50", "give avatar 0x59 9", "give avatar 0x26", "give avatar 0x39", "give avatar 0x3E"]
+keys = "b space f1 m tab right right right enter 2 0 enter tab left enter m tab enter tab enter m tab enter 1 m tab right enter 5 enter 2 m tab enter 9 9 enter m tab enter enter esc m tab left left down enter 2 m tab up right right enter enter 2 space space"
+
+# Move's refusals: a dagger into the spellbook, the vortex cube and the gold; the amulet of
+# submission, which cannot be taken off (STAT_CheckUnready); the owner's own slot
+[move-refuse]
+feed = 10
+setup = ["party 1 2", "teleport 304 380 0", "give avatar 0xBC", "put 0x73", "put 0x58 40", "give avatar 0x58 50", "give avatar 0x59 9", "give avatar 0x26", "give avatar 0x39", "put 0x3A 0 0x11", "give avatar 0x3E", "give avatar 0x4C 0 0 0 equip"]
+keys = "b space f1 m tab right down enter tab right enter m tab left enter tab right right enter m tab left left enter tab up enter m tab left left left left enter m tab enter tab right right right up enter m tab left left left up enter m tab right right right right right enter tab enter space space"
+
+# Move out of an open bag: a bottle of wine; gold from inside the bag to oneself
+[move-out]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "give avatar 0xBC", "put 0x73", "put 0x58 40", "put 0x26", "give avatar 0x39", "put 0x3A 0 0x11"]
+keys = "b space f1 tab right right enter esc m tab left left enter tab up enter m tab down enter tab up enter enter space f1 space space"
+
+# Equipment[-1] (docs/CODE_REVIEW.md, CR-060): the Avatar's readied sword is moved; at "To", F2 shows
+# Dupre, whose things fill Equipment[], then 3 gives the sword to Shamino. STAT_FindEquipSlot finds
+# it nowhere and returns -1, and FreeMonsterCount, the word before the table, is set to 0
+[equip-give]
+feed = 10
+setup = ["teleport 304 380 0", "give avatar 0x2E", "give avatar 0x26 0 0 0 equip"]
+keys = "b space space f1 m tab left left left down enter f2 3 space f3 f1 space space"
+
+# Ready and unready: a two-handed sword, with it a shield and a torch (No place to put), the sword off
+# and on again, the Orb (Can't be readied), the storm cloak
+[equip-2h]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "unequip avatar 0x2B", "give avatar 0x102", "give avatar 0x51", "give avatar 0x5A 5", "give avatar 0x2E", "give avatar 0x9", "give avatar 0x16"]
+keys = "b space f1 tab right right down enter enter left left left enter left enter up right right right enter right enter down enter right enter left enter left enter space space"
+
+# The amulet, a ring of regeneration on and off, the storm cloak, a club with both hands full
+[equip-ring]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "give avatar 0x102", "give avatar 0x101", "give avatar 0x101", "give avatar 0x51", "give avatar 0x5A 3 0 0 equip", "give avatar 0x22"]
+keys = "b space f1 tab right enter right enter right enter right enter down enter left enter left enter left left left down enter right enter up enter space space"
+
+# 18 things: the inventory scrolled down and up (STAT_InvenScrollDown, STAT_InvenScrollUp), the
+# portrait view (STAT_ShowPortrait), the next and previous member, the party list
+[equip-scroll]
+feed = 10
+setup = ["party 1 2", "teleport 304 380 0", "give avatar 0x22", "give avatar 0x23", "give avatar 0x26", "give avatar 0x24", "give avatar 0x25", "give avatar 0x27", "give avatar 0x1", "give avatar 0x2", "give avatar 0x3", "give avatar 0x4", "give avatar 0x9", "give avatar 0xA", "give avatar 0x12", "give avatar 0x1B", "give avatar 0x1C"]
+keys = "b space f1 tab down down down down down up up up up up up space * + - tab right enter esc / f2 space space"
+
+# Drop: 5 gold into a bag on the ground, the readied sword beside the Avatar, the amulet thrown, the
+# Orb onto the pool (Not possible), nothing
+[drop]
+feed = 10
+setup = ["party 1", "teleport 304 380 0", "give avatar 0xBC", "give avatar 0x58 50", "give avatar 0x73", "give avatar 0x26", "place 0xBC 304 382 0"]
+keys = "b space f1 d right right right enter 5 enter down down enter d down left left left enter right enter d right enter right right right right enter d enter up up enter d left left left left enter right enter d up right right right right enter 9 9 enter d enter enter down right enter space space"
+
 # Character creation, before every session: U.EXE (the real one, from the game directory) run in
 # DOSBox-X from a fresh copy of the game, typed by tools/keyfeed.py's KEYFEED.COM. It counts in
 # U.EXE's own keyboard polls, not in time: KEY/N is offered after N calls of kbhit that said "no
