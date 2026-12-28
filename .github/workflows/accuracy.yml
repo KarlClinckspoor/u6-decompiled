@@ -1,6 +1,6 @@
 # The port against DOS: every session replayed in the port and compared with its DOS golden
 # (tests/replay/golden/, `rp.py verify`), on Linux (gcc, clang), macOS (clang, Apple Silicon)
-# and Windows (MSYS2 gcc, clang). No DOS runs here: the goldens were made from DOS (`rp.py golden`).
+# and Windows (MSYS2 gcc, clang), and on Linux with the memory checks (UBSan, MSan). No DOS runs here: the goldens were made from DOS (`rp.py golden`).
 #
 # It needs your copy of the game, which is never in this repository: an age-encrypted bundle
 # (tools/makebundle.sh: the game, the original toolchain, the character) in the private
@@ -72,6 +72,10 @@ jobs:
           - {os: macos-latest, variant: linux-clang}  # rp.py's "linux" variants are its native builds
           - {os: windows-latest, variant: win-gcc}    # MSYS2 (the image's C:\msys64)
           - {os: windows-latest, variant: win-clang}
+          # the memory checks (rp.py's INSTRUMENTED): null pointers and tables read past their end,
+          # and variables read before they are set. A report fails the session, whatever its dumps
+          - {os: ubuntu-24.04, variant: linux-ubsan}
+          - {os: ubuntu-24.04, variant: linux-msan}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     defaults:

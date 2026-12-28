@@ -8,7 +8,8 @@ on:
   push:
     tags: ['port-v*']
     branches: [portable]
-    paths: ['SRC/**', 'SRC_U/**', 'SRC_END/**', 'port/**', '.github/workflows/port-release.yml']
+    # runtime and exhume are submodules: a new commit of one is a change to the path itself
+    paths: ['SRC/**', 'SRC_U/**', 'SRC_END/**', 'port/**', 'runtime', 'exhume', '.github/workflows/port-release.yml']
   workflow_dispatch:
     inputs:
       release_tag:
