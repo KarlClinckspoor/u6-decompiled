@@ -201,3 +201,4 @@ void spkwav_delay(uint16_t ticks) { (void)ticks; }
 /* the player's own keys (runtime/ui/keymap.c): the original ones here */
 int keymap_apply(int code) { return code; }
 int u6_command_wait(void) { return 0; }
+int u6_command_aimed(int key) { (void)key; return 0; }
