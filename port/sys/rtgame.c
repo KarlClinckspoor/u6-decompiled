@@ -26,4 +26,6 @@ const RtGame rt_game = {
 	"Waiting for a key, water, fire and people move at DOS's pace; only what happens in between is faster.",  /* idle_pace_help */
 	"A key or a click is answered at once, not at the next tick (up to 55 ms at 100%).",   /* wake_key_help */
 	.version = PORT_VERSION,
+	.save_size = 0x1C73,                    /* OBJLIST as GAME_Save writes it, at least */
+	.save_mark = 0x1C72,                    /* and the byte that says there is a character */
 };

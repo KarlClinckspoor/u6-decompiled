@@ -75,6 +75,16 @@ usual GOG folders.
   backups. `%APPDATA%\u6port` on Windows, `~/.local/share/u6port` on Linux; `--home DIR`
   chooses another. The game's writes go here; files it has not written are read from the
   game folder.
+- **Back to previous save** (F11's Game tab). The game writes a save file by file over the one before, so a
+  crash, a power cut or a full disk in the middle leaves files of two saves, in DOS too. Before each save
+  the port therefore copies the complete save that is there to `backups/last-save.tar` in the home folder.
+  There is one such copy: it is replaced only by another complete save, never by half of one. The row
+  shows when that save was made, and asks before it goes back. The port then starts again from it. What you
+  did since is lost, but the saved game it replaces is moved to `backups/SAVEGAME-DATE/`.
+  After a save that was cut short, the settings screen opens by itself on that row: at the next start, or
+  at once when the disk was full. Close it to play on with the saved game as it is; if you then save, the
+  copy also stays as `backups/last-save-DATE.tar`. By hand: any archive program opens the `.tar`; its
+  `SAVEGAME` folder goes in the home folder, in place of the one there.
 - **The main menu**: as `ULTIMA6.EXE` does in DOS, the port starts with `U.EXE`: Lord
   British's title and the bedroom, then the main menu (Introduction, Create a Character,
   Transfer a Character from Ultima IV or V, Acknowledgements, Journey Onward). A new
@@ -95,7 +105,7 @@ usual GOG folders.
   - Sound: the PC speaker effects and their volume; the music and its volume.
   - Game: the game's speed and the two rows that go with it ("Game speed", below), the game
     folder, recording on/off, the Hero's journey on/off, the main menu at start, show the screen at
-    start, New game (your
+    start, Back to previous save (above), New game (your
     saved game moves to `backups/` and the game folder's own, as installed, comes back), and
     Open in Cartographer: the game's maps in your browser
     ([Ultima Cartographer](https://karlclinckspoor.github.io/UltimaCartographer/)), with the

@@ -24,6 +24,7 @@ void session_set_journey(const char *file);
 int session_replay_differs(void);
 /* the home before the session starts (the settings screen, character creation) */
 void session_set_home(const char *dir);
+void session_set_self(const char *argv0);	/* the program, for a restart */
 const char *session_home(void);
 /* the directory the game's writes go to and its reads look in first */
 const char *session_game_home(void);

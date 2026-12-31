@@ -17,6 +17,7 @@
 #include "plat.h"
 #include "hostfs.h"
 #include "overlay.h"
+#include "savekeep.h"
 #include "settings.h"
 #include "../ui/newchar.h"
 #include "../gfx/mcga.h"
@@ -445,6 +446,7 @@ int main(int argc, char **argv)
 	hostfs_mkdirs(home);
 	first_run = !settings_load(home);
 	session_set_home(home);
+	session_set_self(argv[0]);	/* the settings screen may start the port again before the session */
 	{
 		char logp[1100];
 		hostfs_join(logp, sizeof logp, home, "u6port.log");
@@ -505,10 +507,13 @@ int main(int argc, char **argv)
 		plat_video_source(black, pal);
 		overlay_init(font);
 	}
+	if (!dos_replay && !replay && !record)
+		savekeep_open(home);
 	plat_set_pump_hook(pump_hook_chain);
 	overlay_set_idle_hook(test_options);
 
-	if (!hidden && !dos_replay && (settings_now || ((settings.settings_at_start || first_run) && !replay)))
+	/* after a save that was cut short, the screen offers the one before */
+	if (!hidden && !dos_replay && ((!replay && overlay_show_backup()) || settings_now || ((settings.settings_at_start || first_run) && !replay)))
 		overlay_run_modal();
 
 	adlib_set_volume(settings.music ? settings.music_volume : 0);

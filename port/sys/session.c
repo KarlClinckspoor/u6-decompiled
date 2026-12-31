@@ -28,6 +28,7 @@
 #include "overlay.h"
 #include "settings.h"
 #include "cartographer.h"
+#include "savekeep.h"
 
 #include <signal.h>
 #include <stdio.h>
@@ -74,6 +75,7 @@ void session_set_home(const char *dir)
 	snprintf(home, sizeof home, "%s", dir);
 	snprintf(game_home, sizeof game_home, "%s", dir);
 }
+void session_set_self(const char *argv0) { snprintf(self_path, sizeof self_path, "%s", argv0 ? argv0 : "u6"); }
 const char *session_game_home(void) { return game_home; }
 
 int session_is_replaying(void) { return mode == S_REPLAY && osi_replaying(); }
@@ -407,7 +409,7 @@ int session_start(const char *home_dir, const char *replay, const char *replay_o
 	const char *record, int black_box, const char *argv0)
 {
 	session_set_home(home_dir);
-	snprintf(self_path, sizeof self_path, "%s", argv0 ? argv0 : "u6");
+	session_set_self(argv0);
 	u6_rp_set_off();
 	if (replay && replay[0]) {
 		char stage[1100], dst[1100], f[1100];
@@ -547,8 +549,20 @@ void session_new_game(void)
 	hostfs_join(src, sizeof src, home, DELETED_LIST);
 	if (hostfs_exists(src))
 		remove(src);
+	savekeep_forget();
 	plat_log("new game: the previous saved game is in %s", kept);
 	restart(0, 0);
+}
+
+/* the backup of the save before (runtime/sys/savekeep.c), then the game again from it: what is in
+ * memory belongs to the saved game that was put away */
+void session_previous_save(void)
+{
+	if (savekeep_restore() != 0) {
+		plat_message("The save before could not be put back: see u6port.log in the home folder. Your saved game is as it was.");
+		return;
+	}
+	restart("--game", 0);
 }
 
 /* The player takes over (the overlay): replay.c reads the world from the next hook call on,

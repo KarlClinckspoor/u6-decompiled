@@ -109,6 +109,10 @@ SDL2, with a settings screen over the game (F11), character creation, and a reco
 session that replays exactly. The DOS build stays byte-identical. See
 [docs/port/PORT.md](docs/port/PORT.md); downloads are on the Releases page.
 
+**One save back.** The port keeps the last complete save before your newest one, in the home folder's
+`backups/last-save.tar`. F11, Game tab, "Back to previous save" returns to it. If the port or the PC stops
+in the middle of a save, the next start offers it by itself.
+
 **Proved equal to DOS.** 51 recorded sessions, one of them 2,079 steps long, replay in the
 port with the same game state, memory, screen and saved games as the original DOS program at
 every step (apart from a few masked ranges the port has no counterpart for, such as Turbo C's
