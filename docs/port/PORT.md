@@ -93,7 +93,8 @@ usual GOG folders.
 - **F11**: the settings screen; the game is paused while it is open.
   - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling.
   - Sound: the PC speaker effects and their volume; the music and its volume.
-  - Game: the game folder, recording on/off, the Hero's journey on/off, the main menu at start, show the screen at
+  - Game: the game's speed and the two rows that go with it ("Game speed", below), the game
+    folder, recording on/off, the Hero's journey on/off, the main menu at start, show the screen at
     start, New game (your
     saved game moves to `backups/` and the game folder's own, as installed, comes back), and
     Open in Cartographer: the game's maps in your browser
@@ -109,8 +110,33 @@ usual GOG folders.
     `fixes=` and `enhance=` and applies at the next start, because a session keeps its set
     (its recording carries it). A row whose saved choice differs from the running session's
     says "On, next start" or "Off, next start".
+  - The volumes and the game speed are sliders: Left and Right step them, a click on the bar
+    goes there.
 - Saving and loading are the game's own: Ctrl+S saves (it asks first), Ctrl+R goes back to
   the last save, Alt+X or Ctrl+Q quits. Neither quitting nor closing the window saves.
+
+## Game speed
+
+DOS's `GAME.EXE` waits for the PC's timer, 18.2 ticks a second, so a faster PC never made it faster.
+Three rows of F11's Game tab change the port's waits, at once, while you play. All are off by
+default, and off the port keeps DOS's pace exactly:
+
+- **Game speed** (`game-speed=` in `u6port.cfg`): 100% (DOS) to 800%. Every wait for a tick is that
+  much shorter. These keep their own pace: the music; the PC speaker's effects, whose busy loops
+  make the sound; whatever waits for such an effect (a missile's flight, a blow, most of a fight's
+  time); a replay, which has its own speed; the title, the menu, the introduction and the ending.
+- **Idle at normal pace** (`idle-normal=`): while the game only waits for a key, water, fire and
+  idle characters keep 18.2 frames a second, at any speed.
+- **Wake on key** (`wake-on-key=`): a key or a click ends such a wait at once, not at the next tick
+  (up to 55 ms at 100%).
+
+Idle frames draw from the game's random numbers, as in DOS, where a player who waits longer gets
+other dice rolls. So the same keys at another speed can lead to other rolls. Recordings are not
+affected: a session played at any speed, or with the speed changed on the way, replays the same.
+
+At the map and in menus the game keeps only the last key pressed while it was busy, as DOS did.
+
+The code is in `port/sys/timer.c` (`osi_set_pace`, `OSI_delay`).
 
 ## Fixes of the original's faults
 

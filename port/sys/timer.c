@@ -16,6 +16,14 @@
  * recordings replay without it), so under replay (Exhume's replay.c, osi_set_replay) it is
  * a virtual clock that each wait advances by one tick, paced to the replay's speed.
  *
+ * Game speed (F11, osi_set_pace): the live tick count can run faster than the host's, up to 8
+ * times, so every wait for a tick is that much shorter. Nothing else follows it: not the busy
+ * loops below, which shape the speaker's sounds, nor the music, nor a replay, nor U.EXE's and
+ * END.EXE's parts (osi_ticks_live). Two choices go with it, both off by default. Idle at normal
+ * pace: a wait right after a keyboard poll that found no key (console.c's CON_prompt) is counted
+ * in the host's own ticks. Wake on key: such a wait ends when a key or a click arrives. As the
+ * count is not recorded, a session played at any speed replays the same.
+ *
  * The busy loops (DELAY_CXAX in SOUND.INC) count CX*AX iterations of "dec word; jnz",
  * calibrated by CpuSpeed: OSI_lowInit counted N iterations of a loop of its own during one
  * tick and set CpuSpeed = N*18/750, so an iteration of that one lasts
@@ -46,7 +54,47 @@ static uint32_t tick_start_ms(uint32_t t)
 	return (uint32_t)(((uint64_t)t * 65536000u + PIT_HZ - 1) / PIT_HZ);
 }
 
-/* Live, the game's tick count is the host's plus tick_offset, which is 0 until the player
+/* ---- the game's speed ----
+ * The game's own count, at speed_pct percent of the host's: it stood at speed_base (in
+ * 1/TICK_UNITS of a tick) when the speed was last set, at speed_ms. Counted on from there, a
+ * change of speed never makes it jump. At 100% from the start it is raw_ticks() exactly. */
+#define TICK_UNITS 6553600000u      /* a tick in ms * PIT_HZ * percent */
+static int speed_pct = 100;
+static uint64_t speed_base;
+static uint32_t speed_ms;
+static int idle_normal, wake_on_key;
+
+static uint64_t game_units(void)
+{
+	return speed_base + (uint64_t)(uint32_t)(plat_ms() - speed_ms) * PIT_HZ * (unsigned)speed_pct;
+}
+
+static uint32_t game_ticks(void)
+{
+	return (uint32_t)(game_units() / TICK_UNITS);
+}
+
+/* ms (on the plat_ms clock) at which tick t of that count starts */
+static uint32_t game_tick_start_ms(uint32_t t)
+{
+	uint64_t at = (uint64_t)t * TICK_UNITS, rate = (uint64_t)PIT_HZ * (unsigned)speed_pct;
+	return at <= speed_base ? speed_ms : speed_ms + (uint32_t)((at - speed_base + rate - 1) / rate);
+}
+
+void osi_set_pace(int percent, int idle_at_normal, int wake)
+{
+	idle_normal = idle_at_normal;
+	wake_on_key = wake;
+	plat_present_brief(percent > 100);      /* at 8 times, ticks come faster than the screen refreshes */
+	percent = percent < OSI_PACE_MIN ? OSI_PACE_MIN : percent > OSI_PACE_MAX ? OSI_PACE_MAX : percent;
+	if (percent == speed_pct)
+		return;
+	speed_base = game_units();
+	speed_ms = plat_ms();
+	speed_pct = percent;
+}
+
+/* Live, the game's tick count is the one above plus tick_offset, which is 0 until the player
  * takes over a replay: from then on the count goes on from the replay's virtual one instead
  * of jumping (OSI_delay would wait up to an hour otherwise). */
 static uint32_t tick_offset;
@@ -64,7 +112,7 @@ static uint32_t pace_tick, pace_ms;
 void osi_set_replay(int on)
 {
 	if (replaying && !on)
-		tick_offset = virt_ticks - raw_ticks();	/* the player took over */
+		tick_offset = virt_ticks - game_ticks();	/* the player took over */
 	replaying = on;
 }
 
@@ -87,12 +135,12 @@ int osi_replaying(void)
 
 uint32_t osi_ticks_live(void)
 {
-	return raw_ticks() + tick_offset;
+	return raw_ticks();
 }
 
 uint32_t osi_ticks(void)
 {
-	return replaying ? virt_ticks : raw_ticks() + tick_offset;
+	return replaying ? virt_ticks : game_ticks() + tick_offset;
 }
 
 /* a paced replay: wait (pumping) until virtual tick t is due at the replay's speed */
@@ -134,7 +182,7 @@ void osi_wait_tick(uint32_t seen)
 		return;
 	}
 	now = plat_ms();
-	next = tick_start_ms(seen + 1 - tick_offset);
+	next = game_tick_start_ms(seen + 1 - tick_offset);
 	/* sleep until shortly before the next tick (none if it came during the pump); the
 	 * last millisecond is a busy wait */
 	if (next > now + 1)
@@ -145,11 +193,14 @@ void osi_wait_tick(uint32_t seen)
 
 static int delay_installed;
 static uint32_t delay_base;     /* tick at which D_305A was last 0 */
+static uint32_t delay_base_raw; /* the same moment in the host's own ticks */
+static int key_poll_empty;      /* the last keyboard poll found nothing, and no wait came since */
 static uint16_t delay_frozen;   /* D_305A once the handler is removed */
 
 void OSI_delay_init(void)
 {
 	delay_base = osi_ticks();
+	delay_base_raw = raw_ticks();
 	delay_frozen = 0;
 	delay_installed = 1;
 }
@@ -161,10 +212,35 @@ void OSI_delay_clean(void)
 	delay_installed = 0;
 }
 
+void osi_key_polled(int gotKey)
+{
+	key_poll_empty = !gotKey;
+}
+
+/* one pass of an idle wait that is not a plain tick wait: until NEXT, when the tick is due (none
+ * if it came during the pump); in short sleeps when a key may end it (WAKE) */
+#define WAKE_POLL_MS 2
+static void idle_wait(uint32_t next, int wake)
+{
+	uint32_t now;
+
+	plat_pump();
+	if (wake && osi_input_waits())
+		return;
+	now = plat_ms();
+	if (next > now + 1) {
+		next -= now + 1;
+		plat_sleep_ms(wake && next > WAKE_POLL_MS ? WAKE_POLL_MS : next);
+	}
+}
+
 void OSI_delay(int ticks)
 {
 	uint16_t want = (uint16_t)ticks;
-	uint32_t t;
+	uint32_t t, raw;
+	int idle = key_poll_empty && !osi_replaying();
+
+	key_poll_empty = 0;
 
 	if (!delay_installed) {
 		/* nothing increments D_305A: the DOS game hangs here when it is too small */
@@ -182,12 +258,21 @@ void OSI_delay(int ticks)
 		}
 	}
 	for (;;) {
+		/* (looked at each time: the settings screen may open during the wait) */
+		int normal = idle && idle_normal, wake = idle && wake_on_key;
 		t = osi_ticks();
-		if ((uint16_t)(t - delay_base) >= want)
+		raw = raw_ticks();
+		if ((uint16_t)(normal ? raw - delay_base_raw : t - delay_base) >= want)
 			break;
-		osi_wait_tick(t);
+		if (wake && osi_input_waits())
+			break;
+		if (normal || wake)
+			idle_wait(normal ? tick_start_ms(raw + 1) : game_tick_start_ms(t + 1 - tick_offset), wake);
+		else
+			osi_wait_tick(t);
 	}
 	delay_base = t;
+	delay_base_raw = raw;
 	if (osi_replaying())
 		spkwav_delay(want);
 	osi_poll_idle(1);

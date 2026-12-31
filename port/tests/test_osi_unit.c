@@ -496,6 +496,180 @@ static void test_timer(void)
 	stub_set_fake_clock(0, 0);
 }
 
+/* ---- the game's speed (osi_set_pace): the count runs faster and never jumps ---- */
+
+void MOUSE_0055(void);
+void stub_mouse_set(int present, int16_t x, int16_t y, uint16_t b);
+
+/* ms that N waits of a tick take; IDLE: each after a keyboard poll that finds nothing */
+static uint32_t waits_ms(int n, int idle)
+{
+	uint32_t ms = plat_ms();
+	while (n--) {
+		if (idle)
+			CHECK_EQ(KBD_GetKey(1), 0);
+		OSI_delay(1);
+	}
+	return plat_ms() - ms;
+}
+
+#define NEAR(v, want, by) do { long _v = (long)(v), _w = (long)(want); checks++; if (_v < _w - (by) || _v > _w + (by)) { \
+	failures++; printf("FAIL %s:%d: %s == %ld, expected %ld +- %d\n", __FILE__, __LINE__, #v, _v, _w, by); } } while (0)
+
+static void test_pace(void)
+{
+	static const int speeds[] = {100, 125, 150, 200, 300, 400, 600, 800};
+	static struct tMouse mouse;
+	uint32_t t, live, ms, seed;
+	int i, k;
+
+	stub_key_clear();
+	stub_mouse_set(1, 10, 10, 0);
+	stub_set_fake_clock(1, 1000);
+	osi_set_pace(100, 0, 0);
+	OSI_delay_init();
+	/* at 100% the count is the host's */
+	for (i = 0; i < 2000; i++) {
+		stub_set_fake_clock(1, 1000 + (uint32_t)i * 37u);
+		CHECK(osi_ticks() == osi_ticks_live());
+	}
+	/* 100 ticks at each speed; the change itself moves nothing, and what follows does not hang */
+	for (i = 0; i < 8; i++) {
+		OSI_delay(0);
+		t = osi_ticks();
+		osi_set_pace(speeds[i], 0, 0);
+		CHECK_EQ(osi_ticks(), t);
+		OSI_delay(1);
+		NEAR(waits_ms(100, 0), 5492.5 * 100 / speeds[i], 3);
+		CHECK_EQ(osi_ticks() - t, 101u);
+	}
+	/* down again, and many changes in the middle of a tick: never back, never a jump */
+	seed = 1;
+	t = osi_ticks();
+	for (i = 0; i < 3000; i++) {
+		uint32_t t2;
+		seed = seed * 1103515245u + 12345u;
+		ms = plat_ms() + (seed >> 16) % 7;
+		stub_set_fake_clock(1, ms);
+		osi_set_pace(speeds[(seed >> 24) % 8], 0, 0);
+		t2 = osi_ticks();
+		CHECK(t2 - t <= 1);
+		t = t2;
+	}
+	/* half of a tick at 100%, then the other half at 200%: the part already waited counts */
+	osi_set_pace(100, 0, 0);
+	OSI_delay(1);
+	OSI_delay(1);
+	stub_set_fake_clock(1, plat_ms() + 27);
+	osi_set_pace(200, 0, 0);
+	NEAR(waits_ms(1, 0), 14, 2);
+	/* out of range: the nearest end */
+	osi_set_pace(9999, 0, 0);
+	OSI_delay(1);
+	NEAR(waits_ms(100, 0), 5492 / 8, 3);
+	osi_set_pace(1, 0, 0);
+	OSI_delay(1);
+	NEAR(waits_ms(20, 0), 1098, 2);
+
+	/* the host's own count, U.EXE's, does not follow it */
+	osi_set_pace(800, 0, 0);
+	live = osi_ticks_live();
+	ms = plat_ms();
+	stub_set_fake_clock(1, ms + 5493);
+	NEAR(osi_ticks_live() - live, 100, 1);
+	/* nor do the busy loops, which shape the sounds */
+	ms = plat_ms();
+	osi_spin_ns(400000000u);
+	NEAR(plat_ms() - ms, 400, 2);
+
+	/* idle at normal pace: after an empty keyboard poll DOS's pace, other waits the game's */
+	osi_set_pace(800, 1, 0);
+	OSI_delay(1);
+	NEAR(waits_ms(40, 1), 2197, 56);
+	NEAR(waits_ms(40, 0), 275, 9);
+	NEAR(waits_ms(20, 1), 1098, 56);
+	/* a sound between the poll and the wait (a clock near by) leaves it an idle one */
+	OSI_delay(1);
+	CHECK_EQ(KBD_GetKey(1), 0);
+	OSI_delay(1);
+	ms = plat_ms();
+	CHECK_EQ(KBD_GetKey(1), 0);
+	osi_spin_ns(5000000);
+	OSI_delay(1);
+	NEAR(plat_ms() - ms, 55, 3);
+	/* a key found: what it starts is not idle */
+	stub_key_push(0x1E61);
+	CHECK_EQ(KBD_GetKey(1), 'a');
+	NEAR(waits_ms(1, 0), 4, 4);
+	/* off again, idle waits follow the speed */
+	osi_set_pace(800, 0, 0);
+	OSI_delay(1);
+	NEAR(waits_ms(40, 1), 275, 4);
+
+	/* wake on key: a key ends an idle wait and is still there; not another wait */
+	CHECK(MOUSE_INIT(&mouse) == 2);
+	for (k = 0; k < 2; k++) {	/* at the game's pace, and with the idle map at normal pace */
+		osi_set_pace(k ? 800 : 100, k, 1);
+		OSI_delay(1);
+		CHECK_EQ(KBD_GetKey(1), 0);
+		stub_key_push(0x1E61);
+		ms = plat_ms();
+		OSI_delay(1);
+		CHECK(plat_ms() - ms <= 2);
+		OSI_delay(1);
+		OSI_delay(1);
+		ms = plat_ms();
+		OSI_delay(1);
+		NEAR(plat_ms() - ms, k ? 7 : 55, 2);
+		CHECK_EQ(KBD_GetKey(1), 'a');
+		/* without one it is as long as ever */
+		OSI_delay(1);
+		NEAR(waits_ms(20, 1), 1098, 56);
+		/* a click too, once: with the button held the waits are whole again */
+		CHECK_EQ(KBD_GetKey(1), 0);
+		stub_mouse_set(1, 10, 10, 1);
+		ms = plat_ms();
+		OSI_delay(1);
+		CHECK(plat_ms() - ms <= 2);
+		CHECK_EQ(mouse.buttonL, 0);
+		MOUSE_SERVE();
+		CHECK(mouse.buttonL != 0);
+		OSI_delay(1);
+		NEAR(waits_ms(20, 1), 1098, 56);
+		/* and one the game never looks at ends one wait, not all */
+		stub_mouse_set(1, 10, 10, 3);
+		NEAR(waits_ms(20, 1), 1070, 60);
+		stub_mouse_set(1, 10, 10, 0);
+		MOUSE_SERVE();
+	}
+	/* off, a key ends no wait */
+	osi_set_pace(100, 0, 0);
+	OSI_delay(1);
+	CHECK_EQ(KBD_GetKey(1), 0);
+	stub_key_push(0x1E61);
+	ms = plat_ms();
+	OSI_delay(1);
+	NEAR(plat_ms() - ms, 55, 2);
+	stub_key_clear();
+
+	/* a replay's clock is its own; taken over, the count goes on from it at the speed set */
+	osi_set_pace(400, 1, 1);
+	osi_set_replay(1);
+	osi_set_replay_speed(1);
+	OSI_delay_init();
+	NEAR(waits_ms(20, 1), 1098, 15);
+	osi_set_replay_speed(0);
+	OSI_delay(3);
+	t = osi_ticks();
+	osi_set_replay(0);
+	CHECK_EQ(osi_ticks(), t);
+	OSI_delay(1);
+	NEAR(waits_ms(20, 0), 275, 3);
+	CHECK_EQ(osi_ticks() - t, 21u);
+	osi_set_pace(100, 0, 0);
+	stub_set_fake_clock(0, 0);
+}
+
 /* ---- under replay: a virtual clock that the waits advance, no live input, no sleeping;
  * when the player takes over, the live clock goes on from the virtual one ---- */
 
@@ -641,6 +815,7 @@ int main(void)
 	test_dosfs();
 	test_osi_file();
 	test_timer();
+	test_pace();
 	test_replay();
 	test_mem_int();
 	printf("test_osi_unit: %d checks, %d failed\n", checks, failures);

@@ -121,6 +121,7 @@ int KBD_GetKey(int keepLastOnly)
 	plat_pump();
 	ax = osi_replaying() ? 0 : kbd_live((uint16_t)keepLastOnly != 0);
 	osi_poll_idle(ax != 0);
+	osi_key_polled(ax != 0);
 	return kbd_translate(ax);
 }
 

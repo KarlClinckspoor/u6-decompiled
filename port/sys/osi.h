@@ -166,8 +166,14 @@ void osi_set_replay(int on);
 /* how fast a replay plays: 1, 2, 4, 8 times its own pace, or 0 as fast as the host can */
 void osi_set_replay_speed(int speed);
 int osi_replay_speed(void);
-/* The live tick count (U.EXE's part, which no replay covers). */
+/* The host's own tick count, at any game speed (U.EXE's and END.EXE's parts, which no replay
+ * covers and the game speed does not touch). */
 uint32_t osi_ticks_live(void);
+/* The settings' game speed, in percent of DOS's, and whether waits for a key keep DOS's pace and
+ * whether a key or a click ends them (timer.c). At once, live play only. */
+#define OSI_PACE_MIN 100
+#define OSI_PACE_MAX 800
+void osi_set_pace(int percent, int idle_at_normal, int wake);
 
 /* Internal to port/sys. */
 void osi_wait_tick(uint32_t seen);  /* one pass of a tick wait (seen: the tick read): pump, sleep */
@@ -184,6 +190,8 @@ uint64_t osi_delay_ns(uint16_t cx, uint16_t ax, uint32_t extra);  /* DELAY_CXAX'
 void osi_spin_delay(uint16_t cx, uint16_t ax, uint32_t extra);    /* wait that long */
 extern uint64_t osi_loop_count;     /* delay loop iterations so far (tests) */
 void osi_poll_idle(int gotSomething);       /* a key/mouse poll: throttles busy polling */
+void osi_key_polled(int gotKey);            /* a keyboard poll: a wait right after an empty one is idle */
+int osi_input_waits(void);                  /* a key or a click the game has not seen yet (mouse.c) */
 uint16_t osi_seed_from_time(uint8_t hour, uint8_t minute, uint8_t second, uint8_t hundredths);
 
 /* Test hooks. */

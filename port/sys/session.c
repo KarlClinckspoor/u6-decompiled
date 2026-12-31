@@ -578,6 +578,7 @@ void session_apply_settings(void)
 	c.title = "Ultima VI";
 	plat_apply_config(&c);
 	adlib_set_volume(settings.music ? settings.music_volume : 0);
+	osi_set_pace(settings.game_speed, settings.idle_normal, settings.wake_on_key);
 }
 
 /* ---- exec ---- */

@@ -76,6 +76,7 @@ static uint16_t lastX;            /* D_2FBA */
 static uint16_t lastY;            /* D_2FBC */
 static uint16_t lastL;            /* D_2FBE */
 static uint16_t lastR;            /* D_2FC0 */
+static int served;                /* MOUSE_SERVE looked since a click last ended an idle wait */
 
 /* _MOUSE_0055, MOUSE_INIT's onMove until the game sets its own. Not static, and with DOS's
  * name, so that port/tools/gen_dgroup.py finds it and the replay dumps write Mouse.onMove
@@ -148,6 +149,7 @@ int MOUSE_SERVE(void)
 	if (!m || !m->installed)
 		return 0;
 	plat_pump();
+	served = 1;
 	rp_mouse();                     /* x, y: polled (u6_mouse_poll), or replayed */
 	b = (uint16_t)rp_mbuttons();    /* the buttons */
 	x = (uint16_t)u6_mouse_regs[0];
@@ -169,6 +171,25 @@ int MOUSE_SERVE(void)
 	if (m->onMove)
 		m->onMove();
 	MOUSE_SHOW();
+	return 1;
+}
+
+/* What ends an idle wait with Wake on key (timer.c): a key in the buffer, or a button down that
+ * the last MOUSE_SERVE did not see. It takes nothing: the game's own next look finds it. One
+ * click ends one wait until the game looks at the mouse again (it may play without it). */
+int osi_input_waits(void)
+{
+	int16_t x, y;
+	uint16_t b;
+
+	if (plat_key_available())
+		return 1;
+	if (!served)
+		return 0;
+	plat_mouse_state(&x, &y, &b);
+	if (!(b & ~(lastL | lastR) & 3))
+		return 0;
+	served = 0;
 	return 1;
 }
 

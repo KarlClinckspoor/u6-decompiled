@@ -240,7 +240,8 @@ static void run_key_script(void)
 			return;
 		}
 		at = strtoul(p, 0, 10);
-		if (plat_real_ms() < at || plat_key_available())
+		/* (a key waiting for the game does not hold up those for the settings screen) */
+		if (plat_real_ms() < at || (plat_key_available() && !overlay_is_open()))
 			return;
 		colon = strchr(p, ':');
 		if (!colon) {
@@ -266,8 +267,14 @@ static void run_key_script(void)
 					break;
 				}
 			}
-			if (!done)
-				plat_push_key(bios_word(colon + 1, (size_t)(end - colon - 1)));
+			if (!done) {
+				uint16_t w = bios_word(colon + 1, (size_t)(end - colon - 1));
+				plat_push_key(w);
+				if (w == PLAT_K_F11) {	/* the screen opens at the next pump: the keys after it are its */
+					key_script = end;
+					return;
+				}
+			}
 		}
 		key_script = end;
 	}
@@ -489,6 +496,7 @@ int main(int argc, char **argv)
 		overlay_run_modal();
 
 	adlib_set_volume(settings.music ? settings.music_volume : 0);
+	osi_set_pace(settings.game_speed, settings.idle_normal, settings.wake_on_key);
 
 	/* --ending: END.EXE alone, with the arguments GAME.EXE gives it */
 	if (ending && !replay) {

@@ -135,6 +135,7 @@ int plat_init(const PlatConfig *cfg) { (void)cfg; return 0; }
 void plat_apply_config(const PlatConfig *cfg) { (void)cfg; }
 void plat_video_source(const uint8_t *pixels, const uint8_t *palette6) { (void)pixels; (void)palette6; }
 void plat_video_dirty(void) {}
+void plat_present_brief(int on) { (void)on; }
 void plat_set_key_hook(plat_key_hook hook) { (void)hook; }
 void plat_set_draw_hook(plat_draw_hook hook) { (void)hook; }
 
@@ -188,6 +189,8 @@ int rp_mbuttons(void) { return u6_mouse_regs[2]; }
 uint32_t rp_value(int id, uint32_t v) { (void)id; return v; }
 /* the graphics driver's last entry number (port/game/rpport.c), which port/sys/mouse.c sets */
 unsigned short u6_gr_entry;
+/* port/sys/session.c's, which rt_game (rtgame.c) names: no settings screen in the tests */
+int session_open_map(void) { return -1; }
 /* port/sys/video.c's hook in timer.c (--video): no video in the tests */
 void video_tick(void) {}
 /* port/sys/spkwav.c's hooks in timer.c and sound.c (--speaker-wav): no file in the tests */

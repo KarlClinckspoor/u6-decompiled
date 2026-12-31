@@ -18,4 +18,7 @@ const RtGame rt_game = {
 	"Logs your path, for a map, and keeps every recording. Needs Record sessions. Next start.",     /* journey_help */
 	"Inputs go to recordings/. Keeps the newest ten, or all with Hero's journey on. Next start.",   /* recording_help */
 	session_open_map,                       /* open_map */
+	"The game's waits: 100% is DOS's pace, 800% eight times it. The music, the sounds and replays keep theirs.",     /* game_speed_help */
+	"Waiting for a key, water, fire and people move at DOS's pace; only what happens in between is faster.",  /* idle_pace_help */
+	"A key or a click is answered at once, not at the next tick (up to 55 ms at 100%).",   /* wake_key_help */
 };
