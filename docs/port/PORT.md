@@ -91,7 +91,7 @@ usual GOG folders.
 - **Music**: the AdLib music, in the menu and the introduction and in the game
   (`port/sys/adlib.c`: the U6ADLIB.DRV driver in C on an emulated OPL2, Nuked OPL3).
 - **F11**: the settings screen; the game is paused while it is open.
-  - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling.
+  - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling; the port's version.
   - Sound: the PC speaker effects and their volume; the music and its volume.
   - Game: the game's speed and the two rows that go with it ("Game speed", below), the game
     folder, recording on/off, the Hero's journey on/off, the main menu at start, show the screen at

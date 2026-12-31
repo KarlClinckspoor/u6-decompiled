@@ -2,6 +2,10 @@
 #include "rtgame.h"
 #include "session.h"
 
+#ifndef PORT_VERSION     /* CMakeLists.txt gives it, from RELEASE_NOTES.md; without it F11 has no row */
+#define PORT_VERSION 0
+#endif
+
 const RtGame rt_game = {
 	"u6",                                   /* name */
 	"Ultima VI",                            /* title */
@@ -21,4 +25,5 @@ const RtGame rt_game = {
 	"The game's waits: 100% is DOS's pace, 800% eight times it. The music, the sounds and replays keep theirs.",     /* game_speed_help */
 	"Waiting for a key, water, fire and people move at DOS's pace; only what happens in between is faster.",  /* idle_pace_help */
 	"A key or a click is answered at once, not at the next tick (up to 55 ms at 100%).",   /* wake_key_help */
+	.version = PORT_VERSION,
 };

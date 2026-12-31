@@ -143,6 +143,13 @@ endif()
 
 # ---- the port ----
 file(GLOB PORT_C sys/*.c gfx/*.c ui/*.c u/*.c end/*.c)
+# the version that F11 shows (Display tab): the first line of RELEASE_NOTES.md, the one place that has it
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/RELEASE_NOTES.md RELEASE_LINE LIMIT_COUNT 1 ENCODING UTF-8)
+if(NOT RELEASE_LINE MATCHES "^Version ([0-9][0-9.]*( (alpha|beta|rc) [0-9]+)?) of ")
+	message(FATAL_ERROR "RELEASE_NOTES.md does not start with \"Version N of\"")
+endif()
+set_property(SOURCE sys/rtgame.c APPEND PROPERTY COMPILE_DEFINITIONS "PORT_VERSION=\"${CMAKE_MATCH_1}\"")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/RELEASE_NOTES.md)
 add_executable(u6 ${PORT_C} $<TARGET_OBJECTS:rt> $<TARGET_OBJECTS:u6game> $<TARGET_OBJECTS:u6u> $<TARGET_OBJECTS:u6end>)
 target_include_directories(u6 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${RT_HOST_INC})
 # the runtime's include/ only for #include "..." (dos.h in sys/dosint.h, rtgame.h): on the
