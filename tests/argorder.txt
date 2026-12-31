@@ -1,0 +1,7 @@
+# Where the order of evaluation does not matter: runtime/tools/argorder.py reads this (its own help has the format).
+function | u6_rp_dgroup | makes a copy of the data segment as DOS has it, the same at each call
+function | dg_init | the copy's list of variables, made at the first use
+variable | TerrainType | allocated at the start (main.c) and never moved; only its elements are read here
+SRC/egg.c | mkRandom | OSI_rand(0, half) + (val - half) + OSI_rand(0, half) | the same draw twice, added: either order gives the same sum
+SRC/gfx.c | AnimHailStorm | OSI_rand(1, 30) + TIL2SCR(x) + OSI_rand(1, 30) | the same draw twice, added: either order gives the same sum
+SRC/gfx.c | AnimHailStorm | OSI_rand(1, 30) + TIL2SCR(y) + OSI_rand(1, 30) | the same draw twice, added: either order gives the same sum

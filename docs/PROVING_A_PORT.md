@@ -156,6 +156,10 @@ the gate still passes.
 arguments left to right; `U.EXE` uses cdecl, right to left. C leaves the order unspecified:
 clang matched by luck, gcc swapped two random draws passed as x and y. Read the order from the
 compiled code, then find every call with two side-effecting arguments (a clang AST scan).
+`python3 runtime/tools/argorder.py` is that scan: it follows the calls, so `RandomX(...)` counts as a
+draw, and it fails on every place that is not in a list of harmless ones with a reason
+(`tests/argorder.txt`). It runs in CI. Of the nine places it was written for, four in U.EXE's intro
+had been seen before and left as cosmetic; frames compared one by one do not agree.
 
 ### `farcoreleft()` and the load segment
 

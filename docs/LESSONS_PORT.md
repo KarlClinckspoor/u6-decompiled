@@ -205,7 +205,8 @@ program's input:
   open: clang went left to right and matched GAME by luck, gcc went right to left. Two random
   draws passed as x and y came out swapped (Negate Magic's static pixels), and a monster's food
   and its quantity would have too. Read the order from the compiled code, then scan every
-  statement for two side effects with the preprocessor already run (a clang AST does it).
+  statement for two side effects with the preprocessor already run (a clang AST does it). The check is
+  `runtime/tools/argorder.py`, in CI.
 - **Out of bounds in the original means "what does the compiled code put there".** `lstack[-1]`
   in the talk interpreter is the caller's saved DI and SI, not a spare slot: only the
   disassembly of the frame says so. The port has to reproduce the effect, so it needs the

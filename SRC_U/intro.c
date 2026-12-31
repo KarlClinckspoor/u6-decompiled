@@ -736,7 +736,15 @@ int16 ScaleSpeed(int16, int16);
 			flashY = RandomY(&skyCopy);
 		}
 		if(flashTime) {
+#ifdef __TURBOC__
 			DRV(3)(&backBuffer, rand() % 3 + flashX - 2, rand() % 3 + flashY - 2, shapes, flashShape + 0xb);
+#else
+			{	/*U.EXE is compiled cdecl: Turbo C evaluates the arguments right to left, y's rand
+				  before x's; C leaves the order open, and clang takes x first*/
+				int16 y_ = rand() % 3 + flashY - 2;
+				DRV(3)(&backBuffer, rand() % 3 + flashX - 2, y_, shapes, flashShape + 0xb);
+			}
+#endif
 		}
 		if(videoMode == 0x13 && started) {
 			VID_inRetrace();
@@ -1036,7 +1044,14 @@ int16 ScaleSpeed(int16, int16);
 	do {
 		DRV(3)(&backBuffer, 0, 0, shapes, 5);
 		DRV(3)(&backBuffer, 0x5e, 0x66, shapes, 4);
+#ifdef __TURBOC__
 		DRV(3)(&skySurface, (rand() & 1) + 0x7c, (rand() & 1) + 5, shapes, 2);
+#else
+		{	/*cdecl: right to left, y first, as above*/
+			int16 y_ = (rand() & 1) + 5;
+			DRV(3)(&skySurface, (rand() & 1) + 0x7c, y_, shapes, 2);
+		}
+#endif
 		DisplayPassage();
 		ShowFrame();
 	} while(!CheckInput());
@@ -1052,7 +1067,14 @@ int16 ScaleSpeed(int16, int16);
 	do {
 		DRV(3)(&backBuffer, 0, 0, shapes, 5);
 		DRV(3)(&backBuffer, 0x5e, 0x66, shapes, 4);
+#ifdef __TURBOC__
 		DRV(3)(&skySurface, (rand() & 1) + 0x7c, (rand() & 3) + 5, shapes, 2);
+#else
+		{	/*cdecl: right to left, y first, as above*/
+			int16 y_ = (rand() & 3) + 5;
+			DRV(3)(&skySurface, (rand() & 1) + 0x7c, y_, shapes, 2);
+		}
+#endif
 		DisplayPassage();
 		ShowFrame();
 	} while(!CheckInput());
@@ -1072,7 +1094,14 @@ int16 ScaleSpeed(int16, int16);
 	for(i = 0, done = 0; !done && (done = (i == 0x3b), 1); ) {
 		DRV(3)(&backBuffer, 0, 0, shapes, 5);
 		DRV(3)(&backBuffer, 0x5e, 0x66, shapes, 4);
+#ifdef __TURBOC__
 		DRV(3)(&skySurface, (rand() & 1) + 0x7c, (rand() & 3) + 5, shapes, 2);
+#else
+		{	/*cdecl: right to left, y first, as above*/
+			int16 y_ = (rand() & 3) + 5;
+			DRV(3)(&skySurface, (rand() & 1) + 0x7c, y_, shapes, 2);
+		}
+#endif
 		DRV(3)(&backBuffer, -2, 0x12 - i, shapes, i / 3 + 7);
 		ShowFrame();
 		if(CheckInput())
