@@ -40,6 +40,11 @@
                                                       its stage, required identical (tools/u6golden.py)
     python3 tools/rp.py verify [NAME ... | all] [--variant V ... | --all]
                                                       each session in the port against its golden: no DOS
+    python3 tools/rp.py start-screens OUT [--session NAME]
+                                                      U.EXE's and END.EXE's screens (_title, _menu, _intro,
+                                                      _gypsy, _transfer, _transfer5, _ending): DOS and the
+                                                      port, every frame compared; golden and verify take
+                                                      these names too
     python3 tools/rp.py enhanced [NAME ... | all]     the sessions with an `enhance`: recorded again in the
                                                       port with that enhancement on, with a golden of its
                                                       own (enhanced/NAME), which verify checks too
@@ -59,7 +64,7 @@ KEYFEED.COM at the game's own key polls (the same run every time), one without b
 Environment: U6_DOSBOX or EXHUME_DOSBOX_X (a DOSBox-X; default tools/Dosbox-X on Windows, else
 dosbox-x on PATH), U6_GAMEDATA. Needs Python 3.11+, and Node.js for the replays.
 """
-import argparse, json, re, shlex, os, shutil, subprocess, sys, tempfile, time, tomllib
+import argparse, hashlib, json, re, shlex, os, shutil, subprocess, sys, tempfile, time, tomllib
 sys.dont_write_bytecode = True   # no __pycache__ in exhume/tools
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -292,6 +297,235 @@ def chargen(force=False, out=None, check=True):
                  % (got, s['objlist_sha1'], SESSIONS))
     open(stamp, 'w').write(key + '\n')
     return stage
+
+
+# ---- U.EXE and END.EXE, screen by screen (Savage Empire's savage-screens is the model) ----
+START_SESSIONS = ('_title', '_menu', '_intro', '_gypsy', '_transfer', '_transfer5', '_ending')
+FRAME = 64000 + 768     # a SCREENS.BIN frame: A000:0000, then the DAC (6 bits each)
+LOOPS = {'U.EXE': 0x6836, 'END.EXE': 0x21BE}    # loopsPerTick in each one's DGROUP
+LOOPS_PER_TICK = 20000                          # the port's (port/u/osilib/uosi.h)
+
+
+def frame_png(frame, path):
+    """a SCREENS.BIN frame as a 320x200 PNG"""
+    import struct, zlib
+    pal = frame[64000:]
+    rows = b''.join(b'\0' + bytes(c for i in frame[y * 320:(y + 1) * 320]
+                                  for c in (pal[i * 3] * 255 // 63, pal[i * 3 + 1] * 255 // 63,
+                                            pal[i * 3 + 2] * 255 // 63)) for y in range(200))
+
+    def chunk(t, d):
+        return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 320, 200, 8, 2, 0, 0, 0))
+                           + chunk(b'IDAT', zlib.compress(rows, 6)) + chunk(b'IEND', b''))
+
+
+# a program that writes its CS to SEG.TXT and ends: named as U.EXE (DOS tells a .COM by its missing
+# "MZ"), it is loaded where U.EXE is. push cs; pop ds; mov [130h],cs; mov ah,3Ch; xor cx,cx;
+# mov dx,126h; int 21h; mov bx,ax; mov ah,40h; mov cx,2; mov dx,130h; int 21h; int 20h
+PROBE_COM = bytes.fromhex('0e1f8c0e3001b43c31c9ba2601cd2189c3b440b90200ba3001cd21cd20').ljust(0x26, b'\0') + \
+    b'SEG.TXT\0'.ljust(0x10, b'\0')
+
+
+def old_save(which):
+    """(name, bytes) of an Ultima IV or V saved game (`old_save` "u4" or "u5"), made here, for the menu's
+    "Transfer a Character": only what SRC_U/transfer.c reads of it (its tU4Char, tU4Rest, tU5Char)"""
+    import struct
+    if which == 'u4':
+        c = struct.pack('<HH8h16sBBBB', 480, 600, 5240, 38, 27, 45, 31, 0, 1, 1, b'Iolana', 0x0c, 3, 0x47, 0)
+        rest = struct.pack('<ih8h', 30000, 250, 0, 40, 0, 55, 0, 0, 60, 0)
+        return 'PARTY.SAV', bytes(8) + c + bytes(7 * len(c)) + rest
+    c = struct.pack('<9sBBBBBBBhhhB', b'Quentin', 0x0b, 0x41, 0x47, 24, 21, 28, 28, 210, 240, 9120, 8)
+    return 'SAVED.GAM', bytes(2) + c.ljust(32, b'\0') + bytes(4096)
+
+
+def start_dos(s, out, timeout=900):
+    """the U.EXE or END.EXE session s in DOSBox-X, from a fresh copy of the game (with stage = true,
+    the character's saved game over it): its frames (KEYFEED.COM's dump) to OUT/dos.bin"""
+    import datetime, keyfeed
+    R = rc()
+    d = [int(x) for x in s['date'].split('-')]
+    dow = (datetime.date(*d).weekday() + 1) % 7
+    prog, _, args = s['run'].partition(' ')
+    keys = keyfeed.parse_keys(s['keys'], s.get('gap', 30))
+    com = keyfeed.code(keys, (d[0], d[1], d[2], dow), tuple(int(x) for x in s['time'].split(':')), dump=True,
+                       timer=(s['ticks'], LOOPS[prog], LOOPS_PER_TICK))[1]
+    conf = open(R.dosbox_conf, encoding='latin-1').read() if R.dosbox_conf else '[cpu]\n'
+    tmp = tempfile.mkdtemp(prefix='u6scr-', dir=tmp_base())
+    try:
+        g = os.path.join(tmp, 'c')
+        game_dir(R, g)
+        if s.get('stage'):
+            shutil.copytree(chargen(), g, dirs_exist_ok=True)
+        if s.get('old_save'):
+            n, b = old_save(s['old_save'])
+            open(os.path.join(g, n), 'wb').write(b)
+        open(os.path.join(g, 'KEYFEED.COM'), 'wb').write(com)
+        open(os.path.join(g, 'GAME.EXE'), 'wb').write(STUB_EXE)
+        open(os.path.join(g, 'RUN.BAT'), 'w', newline='').write('\r\n'.join(
+            ['KEYFEED.COM', 'copy %s REAL.BIN' % prog, 'copy PROBE.BIN %s' % prog, s['run'],
+             'copy REAL.BIN %s' % prog, s['run'], 'echo done > DONE.TXT', '']))
+        open(os.path.join(g, 'PROBE.BIN'), 'wb').write(PROBE_COM)
+        print('rp: in DOS: %s, %d keys and shots' % (s['run'], len(keys)))
+        secs = run_dosbox(g, conf, ['mount c "%s"' % g, 'c:', 'call RUN.BAT', 'exit'], timeout)
+        names = {n.upper(): n for n in os.listdir(g)}
+        if 'SCREENS.BIN' in names:
+            shutil.copy(os.path.join(g, names['SCREENS.BIN']), os.path.join(out, 'dos.bin'))
+        if secs is None or 'DONE.TXT' not in names:
+            sys.exit('rp: the DOS run did not finish')
+        if s.get('saves'):
+            shutil.copytree(os.path.join(g, names['SAVEGAME']), os.path.join(out, 'dos-save', 'SAVEGAME'))
+        seg = int.from_bytes(open(os.path.join(g, names['SEG.TXT']), 'rb').read(2), 'little') + 0x10
+        if prog == 'U.EXE' and seg != s['segment']:     # (END.EXE reads none of its code)
+            sys.exit('rp: DOS loads U.EXE at %#x, the session says %#x (sessions.toml)' % (seg, s['segment']))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def start_port(s, out, timeout=900, exe=None, variant='linux-gcc'):
+    """the same session in the port: its frames (--dump-screens) to OUT/port.bin"""
+    import keyfeed
+    home = os.path.join(out, 'home')
+    shutil.rmtree(home, ignore_errors=True)
+    os.makedirs(home)
+    if s.get('stage'):
+        shutil.copytree(chargen(), home, dirs_exist_ok=True)
+    if s.get('old_save'):
+        n, b = old_save(s['old_save'])
+        open(os.path.join(home, n), 'wb').write(b)
+    prog, _, args = s['run'].partition(' ')
+    args = args.split()
+    keys = keyfeed.parse_keys(s['keys'], s.get('gap', 30))
+    a = ['--data', data_dir(), '--home', home, '--hidden', '--no-audio', '--no-recording',
+         '--start-args', args[0], '--date', '%s %s' % (s['date'], s['time']), '--tick-polls', str(s['ticks']),
+         '--feed-dos', ' '.join('%d:%x' % k for k in keys), '--dump-screens', os.path.join(out, 'port.bin')]
+    a += ['--menu', '--u-segment', str(s['segment'])] if prog == 'U.EXE' else ['--ending', ','.join(args[1:4])]
+    a += ['--run-ms', str(timeout * 1000)]
+    exe = exe or port_build(variant)
+    print('rp: in the port (%s)' % exe)
+    code, log = port_run(exe, a, variant, timeout + 60)
+    open(os.path.join(out, 'port.log'), 'w').write(log)
+    if code:
+        print('rp: the port exited with %d (%s)' % (code, os.path.join(out, 'port.log')))
+    return code
+
+
+def data_dir():
+    R = rc()
+    return R.data if os.path.isabs(R.data) else os.path.join(ROOT, R.data)
+
+
+def start_screens(out, name, timeout=900):
+    """session NAME of START_SESSIONS in DOS and in the port, every frame compared. Frames that differ
+    go to OUT as PNGs (the first four)"""
+    s = session(name, private=True)
+    out = os.path.abspath(out)
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    start_dos(s, out, timeout)
+    start_port(s, out, timeout)
+    r = frames_compare(out, name)
+    if s.get('saves'):
+        a, b, game = (save_files(d) for d in (os.path.join(out, 'dos-save'), os.path.join(out, 'home'), data_dir()))
+        bad = [n for n in a if a[n] != b.get(n, game.get(n))] + [n for n in b if n not in a]
+        print('rp: %s: the saved game: %d files, %d written by the port, %s' % (
+            name, len(a), len(b), 'DIFFER: ' + ' '.join(bad) if bad else 'identical to DOS'))
+        r |= bool(bad) or not b
+    return r
+
+
+def frames_compare(out, name):
+    A, B = open(os.path.join(out, 'dos.bin'), 'rb').read(), open(os.path.join(out, 'port.bin'), 'rb').read()
+    na, nb = len(A) // FRAME, len(B) // FRAME
+    bad = 0
+    for i in range(min(na, nb)):
+        fa, fb = A[i * FRAME:(i + 1) * FRAME], B[i * FRAME:(i + 1) * FRAME]
+        if fa != fb:
+            bad += 1
+            if bad <= 4:
+                print('rp: frame %d differs: %d pixels, %d DAC bytes' % (
+                    i, sum(1 for k in range(64000) if fa[k] != fb[k]), sum(1 for k in range(64000, FRAME) if fa[k] != fb[k])))
+                frame_png(fa, os.path.join(out, 'frame%04d_dos.png' % i))
+                frame_png(fb, os.path.join(out, 'frame%04d_port.png' % i))
+    if na != nb:
+        print('rp: DOS has %d frames, the port %d' % (na, nb))
+    ok = not bad and na == nb and na > 0
+    print('rp: %s: %d frames, %s' % (name, na, 'identical to DOS' if ok else '%d DIFFERENT from DOS' % bad))
+    return 0 if ok else 1
+
+
+def frame_digests(path):
+    b = open(path, 'rb').read() if os.path.exists(path) else b''
+    return [hashlib.blake2b(b[i:i + FRAME], digest_size=8).hexdigest() for i in range(0, len(b) - FRAME + 1, FRAME)]
+
+
+def screens_meta(name):
+    """what a screen session's golden depends on: its settings in sessions.toml and the program"""
+    s = session(name, private=True)
+    prog = s['run'].split()[0]
+    names = {n.upper(): n for n in os.listdir(data_dir())}
+    return {'session': name,
+            'settings_sha256': hashlib.sha256(json.dumps(s, sort_keys=True).encode()).hexdigest(),
+            'program_sha1': sha1(os.path.join(data_dir(), names[prog]))}
+
+
+def screens_golden_path(name):
+    return os.path.join(ROOT, 'tests', 'replay', 'golden', 'screens', name + '.json')
+
+
+def changed_saves(d):
+    """{NAME: sha1} of d's saved game that are not the game folder's own"""
+    game = save_files(data_dir())
+    return {n: v for n, v in sorted(save_files(d).items()) if game.get(n) != v}
+
+
+def screens_golden(name, check=False):
+    """NAME's golden (golden/screens/NAME.json: a digest of each frame, and of what it saved) from two
+    DOS runs, required identical; with CHECK, two DOS runs against the committed one"""
+    runs = []
+    for k in ('dos1', 'dos2'):
+        o = os.path.join(ROOT, 'build', 'golden-work', 'screens', name, k)
+        shutil.rmtree(o, ignore_errors=True)
+        os.makedirs(o)
+        start_dos(session(name, private=True), o)
+        runs.append({'frames': frame_digests(os.path.join(o, 'dos.bin')), 'saves': changed_saves(os.path.join(o, 'dos-save'))})
+        shutil.rmtree(o, ignore_errors=True)        # (the frames are large)
+    if runs[0] != runs[1]:
+        return 'the two DOS runs differ'
+    new = dict(screens_meta(name), **runs[0])
+    p = screens_golden_path(name)
+    if check:
+        return 'ok' if os.path.exists(p) and json.load(open(p)) == new else 'differs from the committed golden'
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, 'w', newline='\n').write(json.dumps(new, indent=1) + '\n')
+    return 'ok'
+
+
+def screens_verify(name, exe, variant, out):
+    """NAME in the port's build EXE against its golden"""
+    p = screens_golden_path(name)
+    if not os.path.exists(p):
+        return 'no golden, or stale'
+    g = json.load(open(p))
+    if any(g.get(k) != v for k, v in screens_meta(name).items()):
+        return 'no golden, or stale'
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    code = start_port(session(name, private=True), out, exe=exe, variant=variant)
+    got = frame_digests(os.path.join(out, 'port.bin'))
+    bad = [i for i, (a, b) in enumerate(zip(g['frames'], got)) if a != b]
+    if code:
+        return 'the port failed (%s)' % os.path.join(out, 'port.log')
+    if bad or len(got) != len(g['frames']):
+        with open(os.path.join(out, 'port.bin'), 'rb') as f:
+            for i in bad[:4]:
+                f.seek(i * FRAME)
+                frame_png(f.read(FRAME), os.path.join(out, 'frame%04d_port.png' % i))
+        return 'DIFFERS: %d of %d frames %s, the port has %d' % (len(bad), len(g['frames']), bad[:8], len(got))
+    if g['saves'] and changed_saves(os.path.join(out, 'home')) != g['saves']:
+        return 'DIFFERS: the saved game'
+    os.remove(os.path.join(out, 'port.bin'))
+    return 'ok'
 
 
 def session_stage(name=None):
@@ -919,11 +1153,11 @@ def port_check(out, rec, variants=('linux-gcc',), stage=None, fixes=None, video=
 
 
 def golden_sessions(names):
-    """the sessions NAMES ('all' or none: every tests/replay/NAME.rec)"""
+    """the sessions NAMES ('all' or none: every tests/replay/NAME.rec, then START_SESSIONS)"""
     recs = sorted(f[:-4] for f in os.listdir(os.path.join(ROOT, 'tests', 'replay')) if f.endswith('.rec'))
     if not names or names == ['all']:
-        return recs
-    bad = [n for n in names if n not in recs]
+        return recs + list(START_SESSIONS)
+    bad = [n for n in names if n not in recs and n not in START_SESSIONS]
     if bad:
         sys.exit('rp: no recording tests/replay/%s.rec' % bad[0])
     return names
@@ -947,6 +1181,10 @@ def golden(names, check=False, redigest=False):
     work = os.path.join(ROOT, 'build', 'golden-work')    # not where a rebuild of the replay EXE empties it
     res = {}
     for name in golden_sessions(names):
+        if name in START_SESSIONS:
+            print('\n== %s' % name)
+            res[name] = screens_golden(name, check)
+            continue
         rec = os.path.join(ROOT, 'tests', 'replay', name + '.rec')
         stage = session_stage(name)
         d1, d2 = os.path.join(work, name, 'dos1'), os.path.join(work, name, 'dos2')
@@ -1039,6 +1277,9 @@ def verify(names, variants, timeout=3600):
     for v in variants:
         exe = port_build(v)
         for name in names + ['enhanced/' + n for n in extra]:
+            if name in START_SESSIONS:
+                res[(v, name)] = screens_verify(name, exe, v, os.path.join(work, v, name))
+                continue
             rec = recording(name)
             if not os.path.exists(rec):
                 res[(v, name)] = 'no recording (rp.py enhanced)'
@@ -1082,6 +1323,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     p = sub.add_parser('build'); p.add_argument('--force', action='store_true')
+    p = sub.add_parser('start-screens', help='U.EXE\'s and END.EXE\'s screens, DOS against the port, frame by frame'); p.add_argument('out'); p.add_argument('--session', default='_menu'); p.add_argument('--timeout', type=int, default=900)
     p = sub.add_parser('chargen'); p.add_argument('out', nargs='?', help='a stage directory (default build/dos/stage, cached)')
     p.add_argument('--force', action='store_true'); p.add_argument('--no-check', action='store_true')
     for name in ('record', 'check'):
@@ -1142,6 +1384,8 @@ def main():
     sys.stdout.reconfigure(line_buffering=True)   # ours in order with replay.py's, into a log too
     if a.cmd == 'build':
         return build(a.force)
+    if a.cmd == 'start-screens':
+        return start_screens(a.out, a.session, a.timeout)
     if a.cmd == 'chargen':
         st = chargen(a.force or bool(a.out), a.out, not a.no_check)
         print('rp: %s' % os.path.join(st, 'SAVEGAME', 'OBJLIST'))

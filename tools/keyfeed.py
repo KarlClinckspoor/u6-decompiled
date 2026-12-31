@@ -57,6 +57,9 @@ for _i in range(10):
     NAMED['f%d' % (_i + 1)] = (0x3b + _i) << 8
 
 
+SHOT = 0x0100       # a script's entry that is no key but a dump of the screen (mode dos)
+
+
 def key_ax(tok):
     """the BIOS's AX for one key: a NAMED name, one character, ctrl+X / alt+X for a letter X,
     altnum+NNN, the character NNN typed with Alt and the keypad's digits (scan code 0: GAME's
@@ -85,24 +88,36 @@ def parse_keys(text, gap=30, mode='dos'):
     ...), one character as typed (a, A, 1, ...), ctrl+X or alt+X for a letter, or t:TEXT (each
     character of TEXT, GAP polls apart). GAP is the number of polls that say "no key" before this
     key is offered (default: the script's gap). value is the BIOS's AX in mode bios; in mode dos
-    the byte getch gives, and a key without ASCII is two entries, 0 then its scan code."""
+    the byte getch gives, and a key without ASCII is two entries, 0 then its scan code. KEY/GAP*N is
+    the same N times. In mode dos the KEY shot is none: after its GAP polls the screen is dumped
+    (code()'s dump) and the poll says "no key" like the others, so an animation goes on undisturbed
+    and each of its frames can be compared (value SHOT)."""
     toks = []
     for tok in text.split():
-        g = gap
+        g, n = gap, 1
         if '/' in tok[1:]:
             tok, g = tok.rsplit('/', 1)
+            if '*' in g:
+                g, n = g.split('*')
+                n = int(n)
             g = int(g)
-        if tok.startswith('t:'):
+        if tok == 'shot':
+            if mode != 'dos':
+                sys.exit('keyfeed: shot is for mode dos')
+            toks += [(g, None)] * n
+        elif tok.startswith('t:'):
             toks += [(g, key_ax(ch)) for ch in tok[2:]]
         else:
-            toks.append((g, key_ax(tok)))
+            toks += [(g, key_ax(tok))] * n
     out = []
     for g, ax in toks:
         if not (1 if mode == 'bios' else 0) <= g < 0xffff:
             # (in mode bios a gap of 0 would let KBD_GetKey's "keep the last key" loop read two
             # keys in one call and drop the first)
             sys.exit('keyfeed: gap %d out of range' % g)
-        if mode == 'bios':
+        if ax is None:
+            out.append((g, SHOT))
+        elif mode == 'bios':
             out.append((g, ax))
         elif ax & 0xff:
             out.append((g, ax & 0xff))
@@ -111,9 +126,33 @@ def parse_keys(text, gap=30, mode='dos'):
     return out
 
 
-def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos'):
+def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos', dump=False, tick=0, timer=None):
     """the program: [(offset, bytes, text)] and the whole image. date = (year, month, day, day of
-    the week), clock = (hours, minutes, seconds), both for mode dos"""
+    the week), clock = (hours, minutes, seconds), both for mode dos. dump (mode dos): at each key
+    read from the script, before it is given, the screen (A000:0000, 64000 bytes) and the DAC (768
+    bytes, 6 bits each) are appended to C:\\SCREENS.BIN, which the TSR creates empty. The file is
+    opened, appended to and closed each time, in the program's own PSP, before DOS is entered:
+    the program's handles are as they were (rp.py savage-screens compares these with the port's).
+    tick: 0, the time never changes; else it goes on a second every `tick` calls of function 2Ch
+    (the seconds carry into the minutes and the hours), so a program that waits for time() to
+    change (MARTIAN.EXE's Calibrate) goes on, and counts the same number in every run. With tick
+    (mode dos), int 1Ah function 00h (the BIOS tick count: Turbo C's clock() and its start-up's
+    start value) gives the count of the starting time of day, and it never moves: clock() is 0 for
+    the whole run, so what MARTIAN.EXE times with it (CreateCharacter's text cursor and the
+    dialogue's animation) is the same in every run (the port's --clock-tick does the same).
+    timer = (POLLS, OFFSET, LOOPS), mode dos, for U.EXE and END.EXE: their timer routine (int 1Ch,
+    SRC_U/OSILIB/TIMER.C: the stars, the moongate's light) is called at every POLLS-th call of
+    kbhit and at no other time, so that it comes at the same frames in every run; and what
+    TIM_calibrate counted in a tick (loopsPerTick, a long at DS:OFFSET) becomes LOOPS, as on a PC
+    of that speed: the animations' steps and the bedroom's first frames depend on it. The program sets
+    and removes its handler through int 21h (functions 35h and 25h), which are answered here; the
+    three ticks that TIM_calibrate waits for are the real ones. KEYFEED.COM then keeps 32 KB whatever
+    the script's length, so that the program is always loaded at the same place (its noise is its own
+    code), and function 0Eh says there are five drives (DOS's default LASTDRIVE, E:, and the port's
+    answer; DOSBox-X's is 26), which the menu's "Transfer a Character" shows"""
+    assert not dump or mode == 'dos'
+    shots = any(v == SHOT for _, v in keys) and mode == 'dos'
+    assert dump or not shots
     year, month, day, dow = date
     hh, mm, ss = clock
     vec = 0x21 if mode == 'dos' else 0x16
@@ -161,8 +200,86 @@ def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos'):
     at('cnt'); op(w(0), 'dw 0                    ; polls since the last key was read')
     if mode == 'bios':
         at('old21'); op(b'\0\0\0\0', 'dd 0                    ; the previous int 21h')
+    ticks = tick and mode == 'dos'       # the fixed BIOS tick count (int 1Ah)
+    if ticks:
+        bios = (hh * 3600 + mm * 60 + ss) * 1193180 // 65536
+        at('old1a'); op(b'\0\0\0\0', 'dd 0                    ; the previous int 1Ah')
+        at('h1a')
+        op(lambda L, o: bytes([0x80, 0xfc, 0x00, 0x75]) + rel8(o + 5, L['c1a']), 'cmp ah,0 / jne c1a')
+        op(b'\xb9' + w(bios >> 16), 'mov cx,%04Xh            ; ticks since midnight, high' % (bios >> 16))
+        op(b'\xba' + w(bios), 'mov dx,%04Xh            ; low (%02d:%02d:%02d)' % (bios & 0xffff, hh, mm, ss))
+        op(b'\xb0\x00', 'mov al,0                ; no midnight passed')
+        op(b'\xcf', 'iret')
+        at('c1a')
+        ref([0x2e, 0xff, 0x2e], 'old1a', [], 'jmp far cs:[old1a]')
+
+    if timer:
+        every, lpt, loops = timer
+        assert mode == 'dos' and every > 0
+        at('oldt'); op(b'\0\0\0\0', 'dd 0                    ; the previous int 1Ch')
+        at('prog'); op(b'\0\0\0\0', "dd 0                    ; the program's int 1Ch handler, or 0")
+        at('real'); op(w(0), 'dw 0                    ; real ticks still to be given (TIM_calibrate)')
+        at('tpoll'); op(w(0), 'dw 0                    ; polls since the last tick given')
+        at('h1c')                    # the real tick
+        ref([0x2e, 0x83, 0x3e], 'real', [0], 'cmp word ptr cs:[real],0')
+        op(b'\x74\x0a', 'je $+12')
+        ref([0x2e, 0xff, 0x0e], 'real', [], 'dec word ptr cs:[real]')
+        ref([0x2e, 0xff, 0x2e], 'prog', [], 'jmp far cs:[prog]')
+        at('nop1c')
+        op(b'\xcf', 'iret                    ; (and what the program takes for the previous handler)')
+        at('getv')                   # 35h: the vector's present value
+        op(lambda L, o: b'\x3c\x1c\x74\x03\xe9' + w(L['chain'] - (o + 7)), 'cmp al,1Ch / jne chain')
+        op(b'\x0e', 'push cs')
+        op(b'\x07', 'pop es')
+        ref([0xbb], 'nop1c', [], 'mov bx,offset nop1c')
+        op(b'\xcf', 'iret')
+        at('setv')                   # 25h: a new handler, or the "previous" one back
+        op(lambda L, o: b'\x3c\x1c\x74\x03\xe9' + w(L['chain'] - (o + 7)), 'cmp al,1Ch / jne chain')
+        op(b'\x50', 'push ax')
+        op(b'\x8c\xd8', 'mov ax,ds')
+        op(b'\x55', 'push bp')
+        op(b'\x8c\xcd', 'mov bp,cs')
+        op(b'\x3b\xc5', 'cmp ax,bp')
+        op(b'\x5d', 'pop bp')
+        jcc(0x74, 'back', 'je back')
+        ref([0x2e, 0x89, 0x16], 'prog', [], 'mov cs:[prog],dx')
+        ref([0x2e, 0xa3], 'prog', [], 'mov cs:[prog+2],ax', add=2)
+        ref([0x2e, 0xc7, 0x06], 'tpoll', [0, 0], 'mov word ptr cs:[tpoll],0')
+        op(b'\x36\xa1' + w(lpt), 'mov ax,ss:[%04Xh]       ; loopsPerTick (SS is DGROUP): 0 in TIM_calibrate' % lpt)
+        op(b'\x36\x0b\x06' + w(lpt + 2), 'or ax,ss:[%04Xh]' % (lpt + 2))
+        op(b'\xb8\x03\x00', 'mov ax,3')
+        op(b'\x74\x02', 'jz $+4')
+        op(b'\x33\xc0', 'xor ax,ax')
+        ref([0x2e, 0xa3], 'real', [], 'mov cs:[real],ax')
+        op(b'\x58', 'pop ax')
+        op(b'\xcf', 'iret')
+        at('back')
+        ref([0x2e, 0xc7, 0x06], 'prog', [0, 0], 'mov word ptr cs:[prog],0')
+        ref([0x2e, 0xc7, 0x06], 'prog', [0, 0], 'mov word ptr cs:[prog+2],0', add=2)
+        op(b'\x36\xc7\x06' + w(lpt) + w(loops), 'mov word ptr ss:[%04Xh],%d' % (lpt, loops))
+        op(b'\x36\xc7\x06' + w(lpt + 2) + w(loops >> 16), 'mov word ptr ss:[%04Xh],%d' % (lpt + 2, loops >> 16))
+        op(b'\x58', 'pop ax')
+        op(b'\xcf', 'iret')
+        at('drives')                 # 0Eh: five drives, A: to E:
+        op(b'\xb0\x05', 'mov al,5')
+        op(b'\xcf', 'iret')
+        at('tickpoll')               # a poll: a tick every so many of them
+        ref([0x2e, 0x83, 0x3e], 'prog', [0], 'cmp word ptr cs:[prog+2],0', add=2)
+        jcc(0x74, 'tpout', 'je tpout')
+        ref([0x2e, 0xff, 0x06], 'tpoll', [], 'inc word ptr cs:[tpoll]')
+        ref([0x2e, 0x83, 0x3e], 'tpoll', [every], 'cmp word ptr cs:[tpoll],%d' % every)
+        jcc(0x72, 'tpout', 'jb tpout')
+        ref([0x2e, 0xc7, 0x06], 'tpoll', [0, 0], 'mov word ptr cs:[tpoll],0')
+        op(b'\x9c', 'pushf')
+        ref([0x2e, 0xff, 0x1e], 'prog', [], 'call far cs:[prog]')
+        at('tpout')
+        op(b'\xc3', 'ret')
 
     at('handler')
+    if timer:
+        for fn, lab in ((0x25, 'setv'), (0x35, 'getv'), (0x0e, 'drives')):
+            op(lambda L, o, fn=fn, lab=lab: bytes([0x80, 0xfc, fn, 0x75, 0x03, 0xe9]) + w(L[lab] - (o + 8)),
+               'cmp ah,%02Xh / je %s' % (fn, lab))
     if mode == 'dos':
         for fn, lab in ((0x0b, 'poll'), (0x07, 'read'), (0x08, 'read'), (0x2a, 'gdate'), (0x2c, 'gtime')):
             cmp_ah(fn, lab)
@@ -173,6 +290,8 @@ def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos'):
     ref([0x2e, 0xff, 0x2e], 'old', [], 'jmp far cs:[old]')
 
     at('poll')
+    if timer:
+        op(lambda L, o: b'\xe8' + w(L['tickpoll'] - (o + 3)), 'call tickpoll')
     if mode == 'dos':
         entry('pno')
         ref([0x2e, 0x39, 0x1e], 'cnt', [], 'cmp cs:[cnt],bx')
@@ -182,6 +301,10 @@ def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos'):
         op(b'\xb0\x00', 'mov al,0                ; no key')
         jcc(0xeb, 'pout', 'jmp short pout')
         at('pyes')
+        if shots:
+            ref([0x2e, 0x80, 0xbc], 'script', [0], 'cmp byte ptr cs:[si+script+3],0', add=3)
+            op(b'\x74\x03', 'je $+5')
+            op(lambda L, o: b'\xe9' + w(L['pshot'] - (o + 3)), 'jmp pshot               ; no key: a dump')
         op(b'\xb0\xff', 'mov al,0FFh             ; a key')
         at('pout')
         op(b'\x5b', 'pop bx')
@@ -215,6 +338,8 @@ def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos'):
 
     at('read')
     entry('rend')
+    if dump:
+        op(lambda L, o: b'\xe8' + w(L['dump'] - (o + 3)), 'call dump')
     if mode == 'dos':
         ref([0x2e, 0x8a, 0x84], 'script', [], 'mov al,cs:[si+script+2] ; the key', add=2)
     else:
@@ -240,9 +365,95 @@ def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos'):
         op(b'\xb0' + bytes([dow]), 'mov al,%d                ; day of the week' % dow)
         op(b'\xcf', 'iret')
         at('gtime')
-        op(b'\xb9' + w(hh << 8 | mm), 'mov cx,%04Xh            ; %02d:%02d' % (hh << 8 | mm, hh, mm))
-        op(b'\xba' + w(ss << 8), 'mov dx,%04Xh            ; %02d.00 s' % (ss << 8, ss))
-        op(b'\xcf', 'iret')
+        if not tick:
+            op(b'\xb9' + w(hh << 8 | mm), 'mov cx,%04Xh            ; %02d:%02d' % (hh << 8 | mm, hh, mm))
+            op(b'\xba' + w(ss << 8), 'mov dx,%04Xh            ; %02d.00 s' % (ss << 8, ss))
+            op(b'\xcf', 'iret')
+        else:                        # a second every `tick` calls
+            assert 0 < tick < 0x10000
+            ref([0x2e, 0xff, 0x06], 'tcnt', [], 'inc word ptr cs:[tcnt]')
+            ref([0x2e, 0x81, 0x3e], 'tcnt', list(w(tick)), 'cmp word ptr cs:[tcnt],%d' % tick)
+            jcc(0x72, 'gtout', 'jb gtout')
+            ref([0x2e, 0xc7, 0x06], 'tcnt', [0, 0], 'mov word ptr cs:[tcnt],0')
+            for unit in ('sec', 'min'):
+                ref([0x2e, 0xfe, 0x06], unit, [], 'inc byte ptr cs:[%s]' % unit)
+                ref([0x2e, 0x80, 0x3e], unit, [60], 'cmp byte ptr cs:[%s],60' % unit)
+                jcc(0x72, 'gtout', 'jb gtout')
+                ref([0x2e, 0xc6, 0x06], unit, [0], 'mov byte ptr cs:[%s],0' % unit)
+            ref([0x2e, 0xfe, 0x06], 'hour', [], 'inc byte ptr cs:[hour]  ; (no new day)')
+            at('gtout')
+            ref([0x2e, 0x8a, 0x2e], 'hour', [], 'mov ch,cs:[hour]')
+            ref([0x2e, 0x8a, 0x0e], 'min', [], 'mov cl,cs:[min]')
+            ref([0x2e, 0x8a, 0x36], 'sec', [], 'mov dh,cs:[sec]')
+            op(b'\x32\xd2', 'xor dl,dl               ; .00 s')
+            op(b'\xcf', 'iret')
+            at('tcnt'); op(w(0), 'dw 0                    ; calls since the last second')
+            at('hour'); op(bytes([hh]), 'db %d' % hh)
+            at('min'); op(bytes([mm]), 'db %d' % mm)
+            at('sec'); op(bytes([ss]), 'db %d' % ss)
+
+    if shots:
+        at('pshot')
+        op(lambda L, o: b'\xe8' + w(L['dump'] - (o + 3)), 'call dump')
+        take()
+        op(lambda L, o: b'\xe9' + w(L['pno'] - (o + 3)), 'jmp pno')
+
+    if dump:
+        at('dump')                   # every register kept; DS and ES set as needed
+        for r, t in ((0x50, 'ax'), (0x53, 'bx'), (0x51, 'cx'), (0x52, 'dx'), (0x57, 'di')):
+            op(bytes([r]), 'push ' + t)
+        op(b'\x1e', 'push ds')
+        op(b'\x06', 'push es')
+        op(b'\x0e', 'push cs')
+        op(b'\x1f', 'pop ds')
+        ref([0xba], 'fname', [], 'mov dx,offset fname')
+        op(b'\xb8\x01\x3d', 'mov ax,3D01h            ; open, write only')
+        op(b'\xcd\x21', 'int 21h')
+        jcc(0x72, 'dout', 'jc dout')
+        op(b'\x8b\xd8', 'mov bx,ax')
+        op(b'\x33\xc9', 'xor cx,cx')
+        op(b'\x33\xd2', 'xor dx,dx')
+        op(b'\xb8\x02\x42', 'mov ax,4202h            ; to its end')
+        op(b'\xcd\x21', 'int 21h')
+        op(b'\xb8\x00\xa0', 'mov ax,0A000h')
+        op(b'\x8e\xd8', 'mov ds,ax')
+        op(b'\x33\xd2', 'xor dx,dx')
+        op(b'\xb9\x00\xfa', 'mov cx,64000')
+        op(b'\xb4\x40', 'mov ah,40h              ; the screen')
+        op(b'\xcd\x21', 'int 21h')
+        op(b'\x0e', 'push cs')
+        op(b'\x1f', 'pop ds')
+        op(b'\x0e', 'push cs')
+        op(b'\x07', 'pop es')
+        op(b'\x53', 'push bx')
+        op(b'\xba\xc7\x03', 'mov dx,3C7h')
+        op(b'\x32\xc0', 'xor al,al')
+        op(b'\xee', 'out dx,al               ; the DAC, read from 0')
+        op(b'\xba\xc9\x03', 'mov dx,3C9h')
+        ref([0xbf], 'dac', [], 'mov di,offset dac')
+        op(b'\xb9\x00\x03', 'mov cx,768')
+        op(b'\xfc', 'cld                     ; (iret gives the caller its flags back)')
+        at('dloop')
+        op(b'\xec', 'in al,dx')
+        op(b'\xaa', 'stosb')
+        op(lambda L, o: b'\xe2' + rel8(o + 2, L['dloop']), 'loop dloop')
+        op(b'\x5b', 'pop bx')
+        ref([0xba], 'dac', [], 'mov dx,offset dac')
+        op(b'\xb9\x00\x03', 'mov cx,768')
+        op(b'\xb4\x40', 'mov ah,40h')
+        op(b'\xcd\x21', 'int 21h')
+        op(b'\xb4\x3e', 'mov ah,3Eh              ; close')
+        op(b'\xcd\x21', 'int 21h')
+        at('dout')
+        op(b'\x07', 'pop es')
+        op(b'\x1f', 'pop ds')
+        for r, t in ((0x5f, 'di'), (0x5a, 'dx'), (0x59, 'cx'), (0x5b, 'bx'), (0x58, 'ax')):
+            op(bytes([r]), 'pop ' + t)
+        op(b'\xc3', 'ret')
+        at('fname')
+        op(b'C:\\SCREENS.BIN\0', "db 'C:\\SCREENS.BIN',0")
+        at('dac')
+        op(bytes(768), 'db 768 dup(0)')
 
     at('script')
     for g, v in keys:
@@ -250,6 +461,14 @@ def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos'):
     op(w(0xffff) + w(0), 'dw 0FFFFh, 0              ; the end')
 
     at('init')                       # kept resident with the rest: it is small
+    if dump:
+        ref([0xba], 'fname', [], 'mov dx,offset fname')
+        op(b'\x33\xc9', 'xor cx,cx')
+        op(b'\xb4\x3c', 'mov ah,3Ch              ; C:\\SCREENS.BIN, empty')
+        op(b'\xcd\x21', 'int 21h')
+        op(b'\x8b\xd8', 'mov bx,ax')
+        op(b'\xb4\x3e', 'mov ah,3Eh')
+        op(b'\xcd\x21', 'int 21h')
     op(b'\xb8' + w(0x3500 | vec), 'mov ax,35%02Xh' % vec)
     op(b'\xcd\x21', 'int 21h')
     ref([0x89, 0x1e], 'old', [], 'mov [old],bx')
@@ -265,7 +484,25 @@ def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos'):
         ref([0xba], 'clock', [], 'mov dx,offset clock')
         op(b'\xb8\x21\x25', 'mov ax,2521h')
         op(b'\xcd\x21', 'int 21h')
-    op(lambda L, o: b'\xba' + w((L['end'] + 15) // 16), 'mov dx,(end+15)/16      ; paragraphs kept, from the PSP')
+    if ticks:
+        op(b'\xb8\x1a\x35', 'mov ax,351Ah')
+        op(b'\xcd\x21', 'int 21h')
+        ref([0x89, 0x1e], 'old1a', [], 'mov [old1a],bx')
+        ref([0x8c, 0x06], 'old1a', [], 'mov [old1a+2],es', add=2)
+        ref([0xba], 'h1a', [], 'mov dx,offset h1a')
+        op(b'\xb8\x1a\x25', 'mov ax,251Ah')
+        op(b'\xcd\x21', 'int 21h')
+    if timer:
+        op(b'\xb8\x1c\x35', 'mov ax,351Ch')
+        op(b'\x9c', 'pushf                   ; (int 21h is this program\'s by now)')
+        ref([0xff, 0x1e], 'old', [], 'call far [old]')
+        ref([0x89, 0x1e], 'oldt', [], 'mov [oldt],bx')
+        ref([0x8c, 0x06], 'oldt', [], 'mov [oldt+2],es', add=2)
+        ref([0xba], 'h1c', [], 'mov dx,offset h1c')
+        op(b'\xb8\x1c\x25', 'mov ax,251Ch')
+        op(b'\x9c', 'pushf')
+        ref([0xff, 0x1e], 'old', [], 'call far [old]')
+    op(lambda L, o: b'\xba' + w(max((L['end'] + 15) // 16, 0x800 if timer else 0)), 'mov dx,(end+15)/16      ; paragraphs kept, from the PSP')
     op(b'\xb8\x00\x31', 'mov ax,3100h            ; terminate and stay resident')
     op(b'\xcd\x21', 'int 21h')
     at('end')

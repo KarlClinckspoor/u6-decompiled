@@ -22,6 +22,7 @@
 #include "../gfx/mcga.h"
 #include "../gfx/vgadac.h"
 #include "../u/urun.h"
+#include "../u/utest.h"
 #include "../end/erun.h"
 #include "adlib.h"
 
@@ -307,6 +308,10 @@ static void usage(void)
 		"  --dosbox-cpu        the sounds' delay loops last as on DOSBox's CPU (tests: tools/soundcmp.py)\n"
 		"  --feed SCRIPT       keys typed as KEYFEED.COM types them in DOS, counted in the game's\n"
 		"                      keyboard polls: \"GAP:AX ...\" (tests: tools/rp.py port-record)\n"
+		"  --feed-dos SCRIPT, --tick-polls N, --date \"YYYY-MM-DD HH:MM:SS\", --u-segment N,\n"
+		"  --dump-screens FILE U.EXE and END.EXE as KEYFEED.COM runs them in DOS: keys and the timer\n"
+		"                      counted in keyboard polls, the clock, the screens (tests: tools/rp.py\n"
+		"                      start-screens); --start-args ARGS: U.EXE's or END.EXE's configuration\n"
 		"  --seed N            the random seed (tests: DOS's, from KEYFEED's fixed clock)\n"
 		"  --cpuspeed N        CpuSpeed, the delay loop's calibration (tests: DOS's under DOSBox-X)\n"
 		"  --fixes LIST        fix the original game's faults: all, none, or names (--fixes list);\n"
@@ -327,7 +332,7 @@ static void usage(void)
 int main(int argc, char **argv)
 {
 	const char *data = 0, *home = 0, *replay = 0, *record = 0, *new_avatar = 0, *ending = 0;
-	const char *dos_replay = 0, *replay_out = 0, *fixes_opt = 0, *enhance_opt = 0, *video_path = 0;
+	const char *dos_replay = 0, *replay_out = 0, *fixes_opt = 0, *enhance_opt = 0, *video_path = 0, *start_args = 0;
 	int menu = -1;
 	int recording = -1, speed = -1, audio = 1, settings_now = 0, i;
 	int scale = 0, fullscreen = -1, aspect = -1, integer = -1, first_run;
@@ -374,6 +379,17 @@ int main(int argc, char **argv)
 				return 1;
 		}
 		else if (!strcmp(a, "--cpuspeed")) osi_cpu_speed = (uint16_t)strtoul(ARG, 0, 0);
+		else if (!strcmp(a, "--feed-dos")) ut_set_feed(ARG);
+		else if (!strcmp(a, "--tick-polls")) ut_set_ticks(atoi(ARG));
+		else if (!strcmp(a, "--dump-screens")) ut_set_dump(ARG);
+		else if (!strcmp(a, "--u-segment")) ut_set_segment((unsigned)strtoul(ARG, 0, 0));
+		else if (!strcmp(a, "--start-args")) start_args = ARG;
+		else if (!strcmp(a, "--date")) {
+			if (ut_set_date(ARG) != 0) {
+				fprintf(stderr, "--date wants \"YYYY-MM-DD HH:MM:SS\"\n");
+				return 2;
+			}
+		}
 		else if (!strcmp(a, "--seed")) {
 			extern int osi_fixed_seed;
 			osi_fixed_seed = (int)strtol(ARG, 0, 0);
@@ -509,7 +525,7 @@ int main(int argc, char **argv)
 		snprintf(m, sizeof m, "%d", em);
 		snprintf(d, sizeof d, "%d", ed);
 		eargv[0] = "END.EXE";
-		eargv[1] = cfgstr;
+		eargv[1] = start_args ? (char *)start_args : cfgstr;
 		eargv[2] = y;
 		eargv[3] = m;
 		eargv[4] = d;
@@ -535,16 +551,19 @@ int main(int argc, char **argv)
 			return 1;
 		}
 	} else if (!replay && (menu > 0 || (menu < 0 && settings.start_menu) || newchar_needed())) {
-		static char *uargv[] = {"U.EXE", "V", 0};	/* VGA: the port has MCGADRV.BIN only */
+		static char *uargv[] = {"U.EXE", "V", 0, 0};	/* VGA: the port has MCGADRV.BIN only */
+		uargv[2] = (char *)start_args;
 		dosfs_init(settings.data, home);
 		dosmem_init();
 		dos_set_exec_handler(on_exec_u);
 		dos_exit_hook = port_exit;
 		if (!setjmp(u_done)) {
-			u_run(2, uargv);
+			u_run(start_args ? 3 : 2, uargv);
 			port_exit(0);	/* U's main returned: the player quit */
 		}
 		/* U ran GAME.EXE */
+		if (ut_feeding())
+			port_exit(0);	/* (a test of U.EXE ends there) */
 		MUSDRV_9();
 		plat_speaker(0);
 	}

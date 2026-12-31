@@ -22,6 +22,7 @@
  */
 #include "uosi.h"
 #include "plat.h"
+#include "../utest.h"
 
 #define TICK_NS 54925416u          /* 65536 / 1193182 s */
 #define UOSI_MAX_CATCHUP 18u       /* a second of ticks */
@@ -37,6 +38,8 @@ int32 uosi_loops_per_tick = UOSI_LOOPS_PER_TICK;
 
 static uint32_t polled;            /* the tick the handler last ran for */
 static int in_poll;
+static int calibrating;           /* TIM_calibrate's ticks are the clock's with --tick-polls too */
+static int tick_count;            /* --tick-polls: kbhits since the last tick */
 
 /* C_1482_000E */
 static void TIM_nop(void)
@@ -60,7 +63,7 @@ void uosi_poll(void)
 {
 	uint32_t t;
 
-	if (!timerInstalled || in_poll || uosi_wait_hook)
+	if (!timerInstalled || in_poll || uosi_wait_hook || (ut_tick_polls() && !calibrating))
 		return;
 	t = osi_ticks_live();
 	if ((uint32_t)(t - polled) > UOSI_MAX_CATCHUP)
@@ -73,6 +76,15 @@ void uosi_poll(void)
 		TIM_handler();
 	}
 	in_poll = 0;
+}
+
+/* --tick-polls (tests, utest.c): called at each kbhit */
+void uosi_tick(void)
+{
+	if (timerInstalled && ++tick_count >= ut_tick_polls()) {
+		tick_count = 0;
+		TIM_handler();
+	}
 }
 
 /* C_1482_000F */
@@ -96,6 +108,7 @@ int TIM_install(void)
 		timerInstalled = 1;
 		oldInt1C = old_int1c;
 		timerHook = TIM_nop;
+		tick_count = 0;
 		polled = osi_ticks_live();
 	}
 	timerTicks = 0;
@@ -126,7 +139,7 @@ void uosi_wait_tick(void)
 		return;
 	}
 	uint32_t p0 = polled;
-	int inst = timerInstalled && !in_poll;
+	int inst = timerInstalled && !in_poll && (!ut_tick_polls() || calibrating);
 
 	t = osi_ticks_live();
 	due = tick_start_ms(t + 1);
@@ -181,6 +194,7 @@ void uosi_wait_ns(uint64_t ns)
 int TIM_calibrate(void)
 {
 	loopsPerTick = 0;
+	calibrating = 1;
 	TIM_install();
 	while (timerTicks != 2)
 		uosi_wait_tick();
@@ -188,6 +202,7 @@ int TIM_calibrate(void)
 		uosi_wait_tick();
 	loopsPerTick = uosi_loops_per_tick;
 	TIM_remove();
+	calibrating = 0;
 	return 0;
 }
 

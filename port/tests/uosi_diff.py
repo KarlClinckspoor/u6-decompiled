@@ -178,9 +178,9 @@ def driver_image():
 
 OSILIB_C = ['surface.c', 'text.c', 'draw.c', 'mouse.c', 'video.c', 'fade.c', 'dissolve.c',
             'load.c', 'osifile.c', 'osigame.c', 'timer.c', 'conio.c']
-PLAIN_C = ['u/ugfx.c', '../runtime/sys/dosmem.c', '../runtime/sys/dosfs.c', 'sys/rtgame.c',
+PLAIN_C = ['u/ugfx.c', 'u/utest.c', '../runtime/sys/dosmem.c', '../runtime/sys/dosfs.c', 'sys/rtgame.c',
            'sys/osi.c', 'sys/lzw.c', 'sys/timer.c',
-           'sys/dosint.c', 'gfx/vgadac.c', 'replay/replay.c', 'tests/osi_stubs.c',
+           'sys/dosint.c', 'gfx/vgadac.c', 'tests/osi_stubs.c',
            'tests/uosi_shim.c']
 # the shared runtime (the runtime submodule): its headers, by name as the port includes them
 RT = os.path.join(ROOT, 'runtime')

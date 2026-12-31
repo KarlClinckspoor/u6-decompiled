@@ -1086,3 +1086,97 @@ date = "1990-06-01"
 time = "12:00:00"
 gap = 30
 keys = "esc/5 c/40 t:Avatar/20 enter/20 m/20 c/40 space/60 space/60 space/60 space/60 space/60 space/60 space/60 a/40 a/40 a/40 a/40 a/40 a/40 a/40 esc/60 esc/60 esc/60 esc/60 esc/60 esc/60 esc/60 esc/60 esc/60 esc/60"
+
+# U.EXE's and END.EXE's screens (rp.py start-screens; golden/screens/NAME.json): the program in DOS
+# and in the port with the same keys, every frame compared. A "shot" is not a key: at that look at
+# the keyboard (kbhit) the screen and the palette are dumped and the program is told "no key";
+# "shot/1*150": every second look, 150 times. `ticks`: the program's timer routine (the stars, the
+# moongate's light) is called at every so many looks at the keyboard, and at no other time.
+# `segment`: where DOS loads U.EXE under KEYFEED.COM (rp.py asks DOS, and stops when it is another): the
+# noise of the television and of the gypsy's flask is bytes of U.EXE's code, and those that DOS
+# relocates depend on it. run = "... VKN" is VGA, no mouse, no music. `saves`: the saved game that
+# the program writes is compared too. Not seen by these sessions: what is drawn between two looks
+# at the keyboard (the fades, the menu's appearance, the gypsy pouring a vial: only their results),
+# and anything the music or the mouse does.
+
+# the title: the logo and Lord British's signature, then the introduction that starts the program
+# (Introduction, intro.c): the bedroom and its television, the storm, the stones, the moongate, to its
+# end; the menu
+[_title]
+run = "U.EXE VKN"
+date = "1990-06-01"
+time = "12:00:00"
+gap = 30
+ticks = 2
+segment = 0x9b5
+keys = "shot/1*110 shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*150 space shot/1*3 ctrl+q"
+
+# the main menu: each entry lit going down and up, the Acknowledgements' pages, Transfer a
+# Character's first page and out again
+[_menu]
+run = "U.EXE VKN"
+date = "1990-06-01"
+time = "12:00:00"
+gap = 30
+ticks = 2
+segment = 0x9b5
+keys = "esc/5 shot/10 down/10 shot down shot down shot down shot down shot up shot up shot up shot up shot up shot a/5 shot/1*3 space shot/1*3 space shot/1*3 space shot/1*3 space shot/1*3 space shot/1*3 t shot/1*3 esc shot/1*3 ctrl+q"
+
+# the menu's Introduction (Intro, moongate.c): the altar, the gargoyles, the rescue, to its end
+[_intro]
+run = "U.EXE VKN"
+date = "1990-06-01"
+time = "12:00:00"
+gap = 30
+ticks = 2
+segment = 0x9b5
+keys = "esc/5 i/5 shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*110 space shot/1*3 ctrl+q"
+
+# Create a Character: the name, the sex, the portrait, the gypsy's seven questions (answers A and B),
+# the flask, the world's shore, then the introduction, left with Esc; ends where U.EXE runs GAME.EXE
+[_gypsy]
+run = "U.EXE VKN"
+date = "1990-06-01"
+time = "12:00:00"
+gap = 30
+ticks = 2
+segment = 0x9b5
+saves = true
+keys = "esc/5 c/40 t:Avatar/20 enter/20 shot/1*2 m/20 shot/1*3 c/40 shot/1*12 space shot/1*12 space shot/1*12 space shot/1*12 space shot/1*12 space shot/1*12 space shot/1*12 space shot/1*12 a/5 shot/1*12 b/5 shot/1*12 b/5 shot/1*12 a/5 shot/1*12 b/5 shot/1*12 a/5 shot/1*12 a/5 shot/1*20 esc shot/1*20 esc shot/1*20 esc shot/1*20 esc shot/1*20 esc shot/1*20 esc shot/1*20 esc shot/1*20 esc shot/1*20 esc shot/1*20 esc"
+
+# Transfer a Character from Ultima IV (`old_save`: a PARTY.SAV that rp.py makes; a woman, a druid):
+# a drive without one, the sheet, another sex and name, given up, again, the portraits of both
+# sexes, back to the sheet, the transfer; the introduction to its end; GAME.EXE
+[_transfer]
+run = "U.EXE VKN"
+date = "1990-06-01"
+time = "12:00:00"
+gap = 30
+ticks = 2
+segment = 0x9b5
+old_save = "u4"
+saves = true
+keys = "esc/5 t shot/1*2 d shot/1*2 space t c shot/1*2 s shot/1*2 s shot/1*2 n t:Bo shot/1*2 backspace shot/1*2 t:b-Li enter shot/1*2 a shot/1*2 c shot/1*2 c shot/1*2 s shot/1*2 p shot/1*2 p shot/1*2 p shot/1*2 p shot/1*2 p shot/1*2 p shot/1*2 s shot/1*2 p shot/1*2 a shot/1*2 c shot/1*2 t shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space"
+
+# the same from Ultima V (a SAVED.GAM; a man)
+[_transfer5]
+run = "U.EXE VKN"
+date = "1990-06-01"
+time = "12:00:00"
+gap = 30
+ticks = 2
+segment = 0x9b5
+old_save = "u5"
+saves = true
+keys = "esc/5 t shot/1*2 c shot/1*2 c shot/1*2 p shot/1*2 t shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space shot/1*40 space"
+
+# the ending: END.EXE as GAME.EXE runs it (VGA: M, no music: A; 1 year, 2 months, 3 days), every
+# scene, the Codex and the congratulations, to its end
+[_ending]
+run = "END.EXE MA 1 2 3"
+date = "1990-06-01"
+time = "12:00:00"
+gap = 30
+ticks = 2
+stage = true
+keys = "shot/1*200 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space shot/1*60 space"

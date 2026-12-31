@@ -142,6 +142,36 @@ fixed, and every key arrives in the same frame on every host: the same OBJLIST c
 300000 cycles with turbo, at fixed 60000 without, and at `cycles=max`; a different `time` gives a
 different character (strength 18, intelligence 21 at 12:00:07), so the clock really is the seed.
 
+## The title, the menu, character creation and the ending, screen by screen
+
+`U.EXE` and `END.EXE` are not recorded (RECORD.OUT is `GAME.EXE`'s), so their screens are compared
+themselves. Seven sessions of sessions.toml, `_title`, `_menu`, `_intro`, `_gypsy`, `_transfer`,
+`_transfer5` and `_ending`, run the program in DOSBox-X and in the port with the same keys, and at every
+"shot" (every second look at the keyboard) and every key the screen (A000h, 64,000 bytes) and the
+palette (768 bytes) are kept. Savage Empire's and Martian Dreams' screen sessions are the model.
+
+    python3 tools/rp.py start-screens OUT --session _title      # DOS and the port, every frame compared;
+                                                                # the first four that differ as PNGs
+    python3 tools/rp.py golden _title                           # two DOS runs, each frame's digest
+    python3 tools/rp.py verify _title                           # the port against them; no DOS
+
+What makes a run the same every time, on both sides (`tools/keyfeed.py`'s `timer`; `port/u/utest.c`,
+reached only by the test options `--feed-dos`, `--tick-polls`, `--date`, `--u-segment`, `--start-args`):
+- the keys and the shots come at counted calls of `kbhit`, and the clock stands still, as for
+  `[_chargen]`;
+- the program's timer routine (int 1Ch: the stars, the moongate's light) is called at every second
+  `kbhit`, not 18.2 times a second;
+- `TIM_calibrate`'s result, the loops the PC does in a tick, is the port's 20000: the animations'
+  steps are scaled by it;
+- the noise of the bedroom's television and of the gypsy's flask is bytes of `U.EXE`'s own code, and
+  DOS relocates some of them: the port relocates its copy to where DOS loads the program (the session's
+  `segment`; `start_dos` asks DOS for it at every run). Without this option the port shows the file's bytes: noise too;
+- DOS says it has five drives (its default), as the port does; DOSBox-X says 26.
+
+There is no mask and no tolerance: every frame has to be the same. Not seen: what the programs draw between two
+looks at the keyboard (the fades, the gypsy's hand pouring a vial: only their results), and anything that
+needs the music or the mouse (the sessions run without both).
+
 ## The keys of a session: KEYFEED.COM, not AUTOTYPE
 
 A session with `feed` in sessions.toml is typed the same way, by KEYFEED.COM in mode `bios`

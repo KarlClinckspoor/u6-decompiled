@@ -346,7 +346,8 @@ or its replay.
   character without U.EXE's screens (tests, `--new-avatar`).
 - Not ported: the other music drivers (Roland, CMS, Tandy, ...: the port plays AdLib), the
   graphics modes other than VGA. The parts in `U.EXE` and `END.EXE` are not recorded; the
-  recording is the game's.
+  recording is the game's. Their screens are compared with DOS's one by one instead
+  (`port/u/utest.c`; tests/replay/README.md, "The title, the menu, ...").
 
 ## Tests
 

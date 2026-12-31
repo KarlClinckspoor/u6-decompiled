@@ -14,6 +14,7 @@
  * kbhit or getch. U's keys are read live (not recorded). */
 #include "uosi.h"
 #include "plat.h"
+#include "../utest.h"
 
 static int pending = -1;   /* the scan code of an extended key, for the next getch */
 
@@ -29,6 +30,8 @@ static uint16_t ahead;   /* a word taken by kbhit, for getch */
 
 int kbhit(void)
 {
+	if (ut_feeding())
+		return ut_kbhit();
 	uosi_pump();
 	if (pending >= 0 || ahead) {
 		osi_poll_idle(1);
@@ -44,6 +47,8 @@ int getch(void)
 	uint16_t w;
 	uint8_t al;
 
+	if (ut_feeding())
+		return ut_getch();
 	if (pending >= 0) {
 		w = (uint16_t)pending;
 		pending = -1;

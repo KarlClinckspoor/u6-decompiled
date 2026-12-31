@@ -15,4 +15,9 @@
 /* the graphics driver MCGADRV.BIN, in C: DRV(o)(...) is UDRV_o(...) (SRC_U/u.h) */
 #include "ugfx.h"
 
+/* time(): the host's, or the tests' fixed clock (port/u/utest.c) */
+#include <stdint.h>
+int32_t ut_time(int32_t *t);
+#define time(t) ut_time(t)
+
 #endif

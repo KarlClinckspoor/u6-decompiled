@@ -27,6 +27,13 @@ uint16_t u_code_segment(uint16_t frame);
 /* Turbo C's putchar writes to the DOS console, whose BEL beeps (transfer.c's error
  * sound): the port beeps on the speaker */
 int u_putchar(int c);
+/* time() and gettime(): the host's, or the tests' fixed clock (utest.c) */
+#include <stdint.h>
+struct time;
+int32_t ut_time(int32_t *t);
+void ut_gettime(struct time *t);
+#define time(t) ut_time(t)
+#define gettime(t) ut_gettime(t)
 #undef putchar
 #define putchar u_putchar
 

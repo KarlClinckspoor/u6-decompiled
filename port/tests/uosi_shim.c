@@ -63,3 +63,8 @@ unsigned long shim_farcoreleft(void)
 {
 	return dos_farcoreleft();
 }
+
+/* GAME.EXE's side of the runtime (port/sys/mouse.c), which U.EXE's library does not use */
+int16_t u6_mouse_regs[3];
+void u6_mouse_poll(void) {}
+int osi_input_waits(void) { return 0; }

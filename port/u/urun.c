@@ -12,6 +12,7 @@
 #include "../gfx/mcga.h"
 #include "../gfx/vgadac.h"
 #include "ugfx.h"
+#include "utest.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -76,7 +77,7 @@ uint16_t u_code_segment(uint16_t frame)
 static void load_image(void)
 {
 	int16_t fd;
-	uint8_t hdr[0x1c];
+	uint8_t hdr[0x1c] = {0};
 	uint16_t got = 0;
 	uint32_t size = 103332, hsize = 0x1a00;
 	uint8_t *p;
@@ -107,6 +108,23 @@ static void load_image(void)
 			if (dosfs_read(fd, p + done, n, &got) != 0 || !got)
 				break;
 			done += got;
+		}
+		if (ut_segment()) {	/* tests: as DOS relocates it */
+			uint16_t n = (uint16_t)(hdr[6] | hdr[7] << 8), i;
+			dosfs_seek(fd, 0, hdr[0x18] | hdr[0x19] << 8, 0);
+			for (i = 0; i < n; i++) {
+				uint8_t r[4];
+				uint32_t at;
+				uint16_t v;
+				if (dosfs_read(fd, r, 4, &got) != 0 || got != 4)
+					break;
+				at = (uint32_t)(r[2] | r[3] << 8) * 16 + (uint32_t)(r[0] | r[1] << 8);
+				if (at + 2 > size)
+					continue;
+				v = (uint16_t)((p[at] | p[at + 1] << 8) + ut_segment());
+				p[at] = (uint8_t)v;
+				p[at + 1] = (uint8_t)(v >> 8);
+			}
 		}
 		dosfs_close(fd);
 	} else {
