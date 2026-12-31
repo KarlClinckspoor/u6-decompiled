@@ -16,6 +16,7 @@
  */
 #include "osi.h"
 #include "plat.h"
+#include "../../runtime/ui/keymap.h"
 #include <stdlib.h>
 
 /* --feed SCRIPT (tests): tools/keyfeed.py's KEYFEED.COM (mode bios) in the port. SCRIPT is
@@ -122,7 +123,8 @@ int KBD_GetKey(int keepLastOnly)
 	ax = osi_replaying() ? 0 : kbd_live((uint16_t)keepLastOnly != 0);
 	osi_poll_idle(ax != 0);
 	osi_key_polled(ax != 0);
-	return kbd_translate(ax);
+	/* the player's own keys: never in a replay, whose keys are the original's (ax is 0) */
+	return feed ? kbd_translate(ax) : keymap_apply(kbd_translate(ax));
 }
 
 /* For tests. */

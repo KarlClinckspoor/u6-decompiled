@@ -22,6 +22,7 @@ You need your own copy of Ultima VI (the GOG version works). The port reads the 
 
 **Known limits**
 - Not ported: sound cards other than the AdLib, video modes other than VGA.
+- Typed text (names, conversations) assumes a US keyboard: on another layout some punctuation comes out wrong or missing.
 - The macOS build is for Apple Silicon only, and is not signed by a registered developer (see below).
 
 **Downloads**

@@ -113,6 +113,9 @@ session that replays exactly. The DOS build stays byte-identical. See
 `backups/last-save.tar`. F11, Game tab, "Back to previous save" returns to it. If the port or the PC stops
 in the middle of a save, the next start offers it by itself.
 
+**Your own keys.** F11, Game tab, Keys: every command of the game can have the key you like. The original keys
+are the default. (Typed text still assumes a US keyboard.)
+
 **Proved equal to DOS.** 51 recorded sessions, one of them 2,079 steps long, replay in the
 port with the same game state, memory, screen and saved games as the original DOS program at
 every step (apart from a few masked ranges the port has no counterpart for, such as Turbo C's

@@ -197,3 +197,7 @@ void video_tick(void) {}
 void spkwav_pit(uint64_t ns, uint16_t divisor, int gate) { (void)ns; (void)divisor; (void)gate; }
 void spkwav_spin(uint64_t ns) { (void)ns; }
 void spkwav_delay(uint16_t ticks) { (void)ticks; }
+
+/* the player's own keys (runtime/ui/keymap.c): the original ones here */
+int keymap_apply(int code) { return code; }
+int u6_command_wait(void) { return 0; }

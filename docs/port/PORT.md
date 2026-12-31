@@ -100,12 +100,21 @@ usual GOG folders.
   home folder and choose drive C (the port's only drive).
 - **Music**: the AdLib music, in the menu and the introduction and in the game
   (`port/sys/adlib.c`: the U6ADLIB.DRV driver in C on an emulated OPL2, Nuked OPL3).
+- **Your own keys** (F11's Game tab, Keys). A list of the game's commands, each with its key. Choose one, press
+  Enter, then the new key. If another command has that key, the two are swapped; if none has it, the
+  command's old key does nothing. Delete gives a command its original key again, "Original keys" gives them all.
+  Your keys count only where the game waits for a command: names and conversations, yes/no questions, aiming,
+  "more" prompts and menus keep the original ones. So to confirm a target, press Enter or the command's original letter.
+  F11, Alt+Enter, Alt+F4 and Esc cannot be given to a command. Recordings hold the original keys, so a replay does
+  not depend on yours. The changes are the `keys=` line of the settings file.
+- **Known limit: typed text assumes a US keyboard.** On another layout, letters come out right, but some punctuation
+  is wrong or missing.
 - **F11**: the settings screen; the game is paused while it is open.
   - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling; the port's version.
   - Sound: the PC speaker effects and their volume; the music and its volume.
   - Game: the game's speed and the two rows that go with it ("Game speed", below), the game
     folder, recording on/off, the Hero's journey on/off, the main menu at start, show the screen at
-    start, Back to previous save (above), New game (your
+    start, Keys and Back to previous save (above), New game (your
     saved game moves to `backups/` and the game folder's own, as installed, comes back), and
     Open in Cartographer: the game's maps in your browser
     ([Ultima Cartographer](https://karlclinckspoor.github.io/UltimaCartographer/)), with the

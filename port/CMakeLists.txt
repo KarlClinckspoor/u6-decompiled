@@ -66,7 +66,7 @@ endforeach()
 # their helpers (game/rpport.c): PLAN-exact-port.md, Phase 2
 set(EXHUME_REPLAY ${CMAKE_CURRENT_SOURCE_DIR}/../exhume/runtime/replay/replay.c)
 add_library(u6game OBJECT ${GAME_C} game/gamestat_port.c game/monsdata_port.c
-	game/rpport.c game/journey.c game/dgroup_port.c ${TU_WRAP} ${EXHUME_REPLAY})
+	game/rpport.c game/journey.c game/gamekeys.c game/dgroup_port.c ${TU_WRAP} ${EXHUME_REPLAY})
 target_include_directories(u6game PRIVATE ${GAME_SRC} ${CMAKE_CURRENT_SOURCE_DIR}/include ${RT_INCLUDE} ${EXHUME_INC}
 	${RT_DIR}/sys)
 foreach(f ${GAME_C})
