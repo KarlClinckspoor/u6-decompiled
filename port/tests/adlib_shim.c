@@ -65,3 +65,6 @@ void t_prime(void)
 }
 uint8_t *adlib_state(void);
 uint8_t *t_state(void) { return adlib_state(); }
+
+/* port/sys/session.c's, which rt_game (rtgame.c) names */
+int session_open_map(void) { return -1; }
