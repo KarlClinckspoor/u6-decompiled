@@ -446,7 +446,17 @@ const uint8_t *u6_rp_dgroup(void)
 /* the constant bytes at DS:01B2..02A9 that the image has not (near pointers to literals, and the
  * literals): DirIncrX and DirIncrY run into them (npctrack.c's __DoOnPath reads up to 255 past
  * their starts). As GAME.EXE has them */
-static const struct { uint16_t off, n; const char *b; } dg_const[] = {
+#pragma pack(push)
+#pragma pack()      /* the host's own alignment, not the game's packing: Apple's arm64 linker refuses a
+                     * pointer at an unaligned address in initialised data (as in dgs.h) */
+struct dg_bytes {
+	uint16_t off, n;
+	const char *b;
+};
+#pragma pack(pop)
+typedef char rp_dg_bytes_aligned[offsetof(struct dg_bytes, b) == sizeof(char *) &&
+	sizeof(struct dg_bytes) == 2 * sizeof(char *) ? 1 : -1];
+static const struct dg_bytes dg_const[] = {
 #define DG_CONST(off, s) {off, sizeof s - 1, s}
 	DG_CONST(0x01B2, "\x26\x02\x2C\x02\x36\x02\x3B\x02\x45\x02\x4B\x02\x55\x02\x5A\x02"),  /* DirNames */
 	DG_CONST(0x01E1, "\xB5\x02\xC0\x02\xCB\x02\xD6\x02\xD6\x02"),
