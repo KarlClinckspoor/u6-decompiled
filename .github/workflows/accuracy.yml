@@ -80,7 +80,7 @@ jobs:
           - {os: ubuntu-24.04, variant: linux-ubsan}
           - {os: ubuntu-24.04, variant: linux-msan}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: ${{ matrix.variant == 'linux-msan' && 180 || 90 }}   # MSan: 27 minutes, or past 90 on a slow runner
     defaults:
       run: {shell: bash}   # Git Bash on Windows
     steps:
