@@ -23,7 +23,13 @@ extern AskForDisk(int16 n);/*AskForDisk*/
 extern SURF_alloc(struct tSurface *);/*allocates an off-screen buffer (and row table) of a surface's size*/
 extern SURF_free(struct tSurface *);/*frees them*/
 extern TXT_clear();
+#ifdef __TURBOC__
 extern SURF_share(struct tSurface *, struct tSurface *, int16);
+#else
+/*takes any number of surfaces: where a variable argument list is passed differently from a fixed one
+  (Apple's arm64), the port has to say so*/
+extern SURF_share(struct tSurface *, ...);
+#endif
 extern TXT_sprintf(char far *, ...);/*console printf*/
 extern TXT_sappend(char far *);/*console print*/
 extern VID_setMode(int16);

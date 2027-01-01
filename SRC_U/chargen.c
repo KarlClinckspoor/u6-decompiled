@@ -160,6 +160,11 @@ extern char pattern[];/*pattern*/
 char far *LOAD_far();/*load a whole file into far memory*/
 int16 DIS_farcpy(void far *, void far *, int16);/*far copy (from, to, size)*/
 int16 TXT_sprintf(char far *, ...);/*printf in the text window*/
+#ifndef __TURBOC__
+/*takes any number of surfaces: where a variable argument list is passed differently from a fixed one
+  (Apple's arm64), the port has to say so*/
+extern SURF_share(struct tSurface *, ...);
+#endif
 char far *LZW_load();/*load an image file*/
 
 /*C_0406_0006*/int16 WriteNewCharacter() {

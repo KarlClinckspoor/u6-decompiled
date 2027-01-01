@@ -23,7 +23,13 @@ extern AskForDisk(int16 n);/*AskForDisk(n)*/
 extern LoadPalette(int16 n);/*LoadPalette(n)*/
 extern SURF_alloc();/*(struct tSurface *): give the surface its own pixel buffer*/
 extern SURF_free();/*(struct tSurface *): free it*/
+#ifdef __TURBOC__
 extern SURF_share();/*(dst, src, 0): copy a surface*/
+#else
+/*takes any number of surfaces: where a variable argument list is passed differently from a fixed one
+  (Apple's arm64), the port has to say so*/
+extern SURF_share(struct tSurface *, ...);
+#endif
 extern MOUSE_SERVE();/*poll the mouse (mouseL, mouseR)*/
 extern VID_inRetrace();/*wait for the vertical retrace?*/
 extern VID_waitRetrace();/*wait for the vertical retrace*/
